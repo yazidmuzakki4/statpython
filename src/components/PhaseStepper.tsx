@@ -10,10 +10,10 @@ interface PhaseStepperProps {
 }
 
 const PHASES = [
-  { num: 1, title: 'Topik & Kelompok', href: '/siswa/tugas?tab=fase1' },
-  { num: 2, title: 'Rencana & Peran', href: '/siswa/tugas?tab=fase2' },
-  { num: 3, title: 'Olah Data & Kode', href: '/siswa/workspace' },
-  { num: 4, title: 'Grafik & Temuan', href: '/siswa/workspace' },
+  { num: 1, title: 'Ajukan Topik', href: '/siswa/tugas?tab=fase1' },
+  { num: 2, title: 'Pilih Kelompok', href: '/siswa/tugas?tab=fase2' },
+  { num: 3, title: 'Rencana & Peran', href: '/siswa/tugas?tab=fase3' },
+  { num: 4, title: 'Olah Data & Kode', href: '/siswa/workspace' },
   { num: 5, title: 'Susun Presentasi', href: '/siswa/infografis' },
   { num: 6, title: 'Evaluasi & Refleksi', href: '/siswa/tugas?tab=fase6' },
 ];

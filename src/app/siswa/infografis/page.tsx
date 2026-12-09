@@ -19,14 +19,17 @@ import {
   Trash2,
   Type,
 } from 'lucide-react';
+import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { useStatPython } from '@/lib/store';
 import { InfographicCell, InfographicCellType, VisibilityLevel } from '@/types/statpython';
 
 export default function InfographicBuilderPage() {
   const { state, saveInfographicCells, publishInfographic } = useStatPython();
-  const groupId = state.activeGroupId;
-  const group = state.groups.find((g) => g.id === groupId);
+  const group = state.groups.find((g) =>
+    g.members.some((m) => m.studentId === state.activeStudentId)
+  );
+  const groupId = group?.id ?? '';
   const report = state.infographics.find((r) => r.groupId === groupId);
   const groupCharts = state.generatedCharts.filter((c) => c.groupId === groupId);
 
@@ -104,6 +107,30 @@ export default function InfographicBuilderPage() {
     const res = publishInfographic(groupId, visibility);
     setStatusMessage({ ok: res.ok, text: res.message });
   };
+
+  if (!group) {
+    return (
+      <AppShell mode="student" collapsed>
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="kemakom-card rounded-3xl p-8 max-w-md text-center space-y-4">
+            <Lock className="w-10 h-10 text-ambercta mx-auto" />
+            <h2 className="font-display text-lg font-bold text-forest-deep">
+              Halaman Presentasi Belum Tersedia
+            </h2>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Kamu belum resmi masuk ke kelompok. Selesaikan dulu Langkah 2 (Pilih Kelompok) dan tunggu persetujuan guru.
+            </p>
+            <Link
+              href="/siswa/tugas?tab=fase2"
+              className="inline-block px-5 py-2.5 rounded-xl kemakom-cta-btn text-xs"
+            >
+              Ke Langkah 2: Pilih Kelompok
+            </Link>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell mode="student" collapsed>

@@ -34,7 +34,14 @@ interface AppShellProps {
 export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { state, supabaseLive, setActiveRole, resetDemoData } = useStatPython();
+  const { state, supabaseLive, setActiveRole, setActiveStudentId, resetDemoData } = useStatPython();
+
+  const studentClass = state.classes.find((c) =>
+    c.enrolledStudentIds.includes(state.activeStudentId)
+  );
+  const teacherClassGroupsCount = state.groups.filter(
+    (g) => g.classId === state.activeTeacherClassId
+  ).length;
 
   const studentNav: NavItem[] = [
     { href: '/siswa', label: 'Dasbor', icon: Home },
@@ -47,7 +54,7 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
   const teacherNav: NavItem[] = [
     { href: '/guru', label: 'Dasbor', icon: LayoutDashboard },
     { href: '/guru/kelas', label: 'Kelola Kelas & Kurasi', icon: Users },
-    { href: '/guru/penilaian', label: 'Penilaian', icon: CheckCheck, badge: state.groups.length },
+    { href: '/guru/penilaian', label: 'Penilaian', icon: CheckCheck, badge: teacherClassGroupsCount },
     { href: '/guru/rekap', label: 'Rekap Nilai', icon: BarChart3 },
   ];
 
@@ -110,7 +117,11 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-current" />
-              {mode === 'teacher' ? 'Mode Guru' : 'Akun Siswa • Kelas 10A'}
+              {mode === 'teacher'
+                ? 'Mode Guru'
+                : studentClass
+                ? `Akun Siswa • ${studentClass.name}`
+                : 'Akun Siswa • Belum Ada Kelas'}
             </span>
           </div>
         )}
@@ -177,6 +188,45 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
         >
           {collapsed ? (
             <>
+              {mode === 'student' && (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="demo-student-select"
+                    className="block px-1 text-[10px] font-semibold text-lime-gold/80 uppercase tracking-wider"
+                  >
+                    Coba Akun Siswa (Demo)
+                  </label>
+                  <select
+                    id="demo-student-select"
+                    value={state.activeStudentId}
+                    onChange={(e) => setActiveStudentId(e.target.value)}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-white/10 border border-lime-gold/30 text-[11px] font-medium text-white focus:outline-none"
+                  >
+                    <option value="22222222-2222-2222-2222-222222222201" className="text-forest-deep">
+                      Aisyah Putri — 10A (Ketua Kel. 1)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222204" className="text-forest-deep">
+                      Dina Maharani — 10A (Menunggu ACC)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222212" className="text-forest-deep">
+                      Bagas Saputra — 10A (Pengaju Topik)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222213" className="text-forest-deep">
+                      Salsa Amelia — 10A (Belum Pilih Kel.)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222207" className="text-forest-deep">
+                      Eka Nurhaliza — Kelas 10B
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222208" className="text-forest-deep">
+                      Fajar Ramadhan — 10B (Ketua Kel. 1)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222216" className="text-forest-deep">
+                      Rafi Alamsyah — Belum Masuk Kelas
+                    </option>
+                  </select>
+                </div>
+              )}
+
               <button
                 onClick={handleSwitchMode}
                 title={mode === 'student' ? 'Beralih ke Mode Guru' : 'Beralih ke Mode Siswa'}
@@ -185,7 +235,11 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
                 <Repeat className="w-4 h-4" />
               </button>
               <div
-                title={`${activeProfile?.fullName ?? 'Pengguna'} (${activeProfile?.anonymousCode ?? ''})`}
+                title={
+                  mode === 'teacher'
+                    ? `${activeProfile?.fullName ?? 'Pengguna'} (${activeProfile?.anonymousCode ?? ''})`
+                    : `${activeProfile?.fullName ?? 'Siswa'}`
+                }
                 className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold border-2 border-lime-gold/50 text-white"
                 style={{ backgroundColor: activeProfile?.avatarColor ?? '#2A4D2E' }}
               >
@@ -207,6 +261,45 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
                   <RefreshCw className="w-3 h-3" /> Reset
                 </button>
               </div>
+
+              {mode === 'student' && (
+                <div className="space-y-1">
+                  <label
+                    htmlFor="demo-student-select"
+                    className="block px-1 text-[10px] font-semibold text-lime-gold/80 uppercase tracking-wider"
+                  >
+                    Coba Akun Siswa (Demo)
+                  </label>
+                  <select
+                    id="demo-student-select"
+                    value={state.activeStudentId}
+                    onChange={(e) => setActiveStudentId(e.target.value)}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-white/10 border border-lime-gold/30 text-[11px] font-medium text-white focus:outline-none"
+                  >
+                    <option value="22222222-2222-2222-2222-222222222201" className="text-forest-deep">
+                      Aisyah Putri — 10A (Ketua Kel. 1)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222204" className="text-forest-deep">
+                      Dina Maharani — 10A (Menunggu ACC)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222212" className="text-forest-deep">
+                      Bagas Saputra — 10A (Pengaju Topik)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222213" className="text-forest-deep">
+                      Salsa Amelia — 10A (Belum Pilih Kel.)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222207" className="text-forest-deep">
+                      Eka Nurhaliza — Kelas 10B
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222208" className="text-forest-deep">
+                      Fajar Ramadhan — 10B (Ketua Kel. 1)
+                    </option>
+                    <option value="22222222-2222-2222-2222-222222222216" className="text-forest-deep">
+                      Rafi Alamsyah — Belum Masuk Kelas
+                    </option>
+                  </select>
+                </div>
+              )}
 
               <button
                 onClick={handleSwitchMode}

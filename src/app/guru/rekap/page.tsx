@@ -9,6 +9,7 @@ import { useStatPython } from '@/lib/store';
 export default function TeacherRecapPage() {
   const {
     state,
+    setActiveTeacherClassId,
     updateStudentFeedback,
     publishAllEvaluations,
     exportAnonymousResearchCsv,
@@ -19,7 +20,12 @@ export default function TeacherRecapPage() {
   const [statusMsg, setStatusMsg] = useState('Semua perubahan tersinkron');
   const [showModal, setShowModal] = useState(false);
 
-  const visibleGroups = state.groups.filter((g) => {
+  const activeClass =
+    state.classes.find((c) => c.id === state.activeTeacherClassId) ?? state.classes[0];
+  const activeTheme = state.themes.find((t) => t.classId === activeClass?.id);
+  const classGroups = state.groups.filter((g) => g.classId === activeClass?.id);
+
+  const visibleGroups = classGroups.filter((g) => {
     const ev = state.evaluations.find((e) => e.groupId === g.id);
     const graded = Boolean(ev);
     if (filter === 'graded' && !graded) return false;
@@ -31,12 +37,14 @@ export default function TeacherRecapPage() {
     return `${g.groupName} ${memberNames}`.toLowerCase().includes(search.toLowerCase());
   });
 
-  const gradedCount = state.groups.filter((g) =>
+  const gradedCount = classGroups.filter((g) =>
     state.evaluations.some((e) => e.groupId === g.id)
   ).length;
 
   const classAvg = (() => {
-    const list = state.evaluations;
+    const list = state.evaluations.filter((e) =>
+      classGroups.some((g) => g.id === e.groupId)
+    );
     if (list.length === 0) return '-';
     const total = list.reduce(
       (acc, e) => acc + e.scores.reduce((a, b) => a + b, 0) / e.scores.length,
@@ -45,16 +53,18 @@ export default function TeacherRecapPage() {
     return Math.round(total / list.length);
   })();
 
-  const totalMembers = state.groups.reduce((acc, g) => acc + g.members.length, 0);
-  const filledFeedbackCount = state.studentFeedbacks.filter((f) => f.feedbackText.trim()).length;
+  const totalMembers = classGroups.reduce((acc, g) => acc + g.members.length, 0);
+  const filledFeedbackCount = state.studentFeedbacks.filter(
+    (f) => classGroups.some((g) => g.id === f.groupId) && f.feedbackText.trim()
+  ).length;
 
   const handleDownloadCsv = () => {
-    const csv = exportAnonymousResearchCsv();
+    const csv = exportAnonymousResearchCsv(activeClass?.id);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rekap_nilai_anonim_PR70_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `rekap_nilai_anonim_${activeClass?.classCode ?? 'PR70'}_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -65,12 +75,20 @@ export default function TeacherRecapPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="font-display text-lg font-bold text-forest-deep">Rekap Nilai</h1>
-            <span className="px-2.5 py-0.5 bg-sage text-forest-heading text-[10px] font-bold rounded-full">
-              Kelas 10A
-            </span>
+            <select
+              value={activeClass?.id ?? ''}
+              onChange={(e) => setActiveTeacherClassId(e.target.value)}
+              className="px-2.5 py-0.5 bg-sage text-forest-heading text-[11px] font-bold rounded-full border border-lime-kemakom/40"
+            >
+              {state.classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.classCode})
+                </option>
+              ))}
+            </select>
           </div>
           <p className="text-[11px] text-ink-muted">
-            Pembersihan Dataset CSV &amp; Analisis Data • Tenggat: 26 Oktober 2026
+            {activeTheme?.title ?? activeClass?.subject} • Tenggat: {activeTheme?.dueDate ?? '–'}
           </p>
         </div>
 
@@ -111,7 +129,7 @@ export default function TeacherRecapPage() {
               Sudah Dinilai
             </p>
             <p className="font-display text-2xl font-bold text-forest-deep mt-1">
-              {gradedCount} / {state.groups.length}
+              {gradedCount} / {classGroups.length}
             </p>
           </div>
           <div className="kemakom-card rounded-2xl p-4">

@@ -23,6 +23,7 @@ import {
   Terminal,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { useStatPython } from '@/lib/store';
 import {
@@ -53,8 +54,10 @@ export default function WorkspacePage() {
     addDiscussionMessage,
   } = useStatPython();
 
-  const groupId = state.activeGroupId;
-  const group = state.groups.find((g) => g.id === groupId);
+  const group = state.groups.find((g) =>
+    g.members.some((m) => m.studentId === state.activeStudentId)
+  );
+  const groupId = group?.id ?? '';
   const groupFiles = state.workspaceFiles.filter((f) => f.groupId === groupId);
   const csvFiles = groupFiles.filter((f) => f.fileType === 'csv');
   const pythonFiles = groupFiles.filter((f) => f.fileType === 'python');
@@ -268,6 +271,30 @@ export default function WorkspacePage() {
   };
 
   const lineCount = (activePyFile?.content ?? '').split('\n').length;
+
+  if (!group) {
+    return (
+      <AppShell mode="student" collapsed>
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="kemakom-card rounded-3xl p-8 max-w-md text-center space-y-4">
+            <Lock className="w-10 h-10 text-ambercta mx-auto" />
+            <h2 className="font-display text-lg font-bold text-forest-deep">
+              Ruang Kerja Kelompok Belum Tersedia
+            </h2>
+            <p className="text-xs text-ink-muted leading-relaxed">
+              Kamu belum resmi tergabung di dalam kelompok. Selesaikan dulu Langkah 2 (Pilih Kelompok) dan tunggu persetujuan gurumu.
+            </p>
+            <Link
+              href="/siswa/tugas?tab=fase2"
+              className="inline-block px-5 py-2.5 rounded-xl kemakom-cta-btn text-xs"
+            >
+              Ke Langkah 2: Pilih Kelompok
+            </Link>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell mode="student" collapsed>

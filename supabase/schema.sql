@@ -29,14 +29,17 @@ CREATE TABLE IF NOT EXISTS classes (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3. CLASS ENROLLMENTS
+-- 3. CLASS ENROLLMENTS (Setiap murid hanya dapat bergabung ke 1 kelas)
 CREATE TABLE IF NOT EXISTS class_enrollments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
     student_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
     joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (class_id, student_id)
+    UNIQUE (class_id, student_id),
+    UNIQUE (student_id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_class_enrollments_single_student ON class_enrollments (student_id);
 
 -- 4. THEMES (Tema Investigasi & Klaim Pemantik Kontradiksi)
 CREATE TABLE IF NOT EXISTS themes (
@@ -70,12 +73,26 @@ CREATE TABLE IF NOT EXISTS groups (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     theme_id UUID NOT NULL REFERENCES themes(id) ON DELETE CASCADE,
     approved_proposal_id UUID REFERENCES topic_proposals(id) ON DELETE SET NULL,
+    created_by_student_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
     group_name TEXT NOT NULL,
     final_topic_title TEXT NOT NULL,
     max_members INT NOT NULL DEFAULT 4 CHECK (max_members >= 1 AND max_members <= 4),
     status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'locked', 'completed')),
     submitted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS created_by_student_id UUID REFERENCES profiles(id) ON DELETE SET NULL;
+
+-- 6b. GROUP JOIN REQUESTS (Fase 2: Permintaan bergabung & ACC guru per antrean waktu)
+CREATE TABLE IF NOT EXISTS group_join_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    theme_id UUID NOT NULL REFERENCES themes(id) ON DELETE CASCADE,
+    group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    student_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    teacher_note TEXT NOT NULL DEFAULT '',
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 7. GROUP MEMBERS
@@ -99,7 +116,7 @@ CREATE TABLE IF NOT EXISTS role_rotations (
     assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 9. INVESTIGATION PLANS (Fase 2 Pra-Investigasi)
+-- 9. INVESTIGATION PLANS (Fase 3: Perencanaan & Review Roles Guru)
 CREATE TABLE IF NOT EXISTS investigation_plans (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_id UUID UNIQUE NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
@@ -110,8 +127,13 @@ CREATE TABLE IF NOT EXISTS investigation_plans (
     approval_status TEXT NOT NULL DEFAULT 'draft'
         CHECK (approval_status IN ('draft', 'submitted', 'approved', 'revision')),
     teacher_feedback TEXT NOT NULL DEFAULT '',
+    plan_reviewed BOOLEAN NOT NULL DEFAULT FALSE,
+    roles_reviewed BOOLEAN NOT NULL DEFAULT FALSE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE investigation_plans ADD COLUMN IF NOT EXISTS plan_reviewed BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE investigation_plans ADD COLUMN IF NOT EXISTS roles_reviewed BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 10. WORKSPACE FILES (CSV & Script Python + Atribusi Penulis + Aturan X.AD.1/2/5)
 CREATE TABLE IF NOT EXISTS workspace_files (
@@ -307,6 +329,7 @@ ALTER TABLE class_enrollments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE themes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE topic_proposals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE groups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE group_join_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE group_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE role_rotations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE investigation_plans ENABLE ROW LEVEL SECURITY;
@@ -325,7 +348,7 @@ DECLARE
 BEGIN
     FOREACH tbl IN ARRAY ARRAY[
         'profiles','classes','class_enrollments','themes','topic_proposals',
-        'groups','group_members','role_rotations','investigation_plans',
+        'groups','group_join_requests','group_members','role_rotations','investigation_plans',
         'workspace_files','generated_charts','infographics','group_discussions',
         'peer_reviews','teacher_evaluations','student_feedbacks','activity_logs'
     ]

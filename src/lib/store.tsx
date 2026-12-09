@@ -21,7 +21,7 @@ import {
 import { INITIAL_STATPYTHON_STATE } from '@/lib/seedData';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 
-const STORAGE_KEY = 'statpython_kemakom_state_v2';
+const STORAGE_KEY = 'statpython_kemakom_state_v3';
 
 interface StatPythonContextValue {
   state: StatPythonState;
@@ -29,6 +29,7 @@ interface StatPythonContextValue {
   hydrated: boolean;
   setActiveRole: (role: UserRole) => void;
   setActiveStudentId: (studentId: string) => void;
+  setActiveTeacherClassId: (classId: string) => void;
   setActiveGroupId: (groupId: string) => void;
   resetDemoData: () => void;
   // Kelas & Tema
@@ -36,14 +37,23 @@ interface StatPythonContextValue {
   createClassRoom: (name: string, subject: string) => { ok: boolean; classCode: string };
   createAssignment: (classId: string, title: string, category: string, dueLabel: string) => void;
   updateThemePhase: (themeId: string, phase: number, locked?: boolean) => void;
-  // Fase 1 GI
+  // Fase 1 & 2 GI: Usulan Topik, Auto-Kelompok, & Persetujuan Anggota
   submitTopicProposal: (themeId: string, proposedTitle: string, initialQuestion: string, interestReason: string) => void;
   curateTopicProposal: (proposalId: string, status: ProposalStatus, note: string, createGroupName?: string) => void;
+  requestJoinGroup: (groupId: string) => { ok: boolean; message: string };
+  cancelJoinRequest: (requestId: string) => void;
+  decideJoinRequest: (requestId: string, decision: 'approved' | 'rejected', note?: string) => { ok: boolean; message: string };
   joinGroupAtomic: (groupId: string) => Promise<{ ok: boolean; message: string }>;
   assignStudentToGroupByTeacher: (groupId: string, studentId: string) => { ok: boolean; message: string };
-  // Fase 2 GI
+  removeMemberFromGroup: (groupId: string, studentId: string) => void;
+  // Fase 3 GI: Perencanaan & Pembagian/Rotasi Roles
   saveInvestigationPlan: (plan: InvestigationPlan) => void;
-  reviewInvestigationPlan: (groupId: string, approvalStatus: 'approved' | 'revision', feedback: string) => void;
+  reviewInvestigationPlan: (
+    groupId: string,
+    approvalStatus: 'approved' | 'revision',
+    feedback: string,
+    checks?: { planReviewed: boolean; rolesReviewed: boolean }
+  ) => void;
   rotateGroupRoles: (groupId: string) => void;
   setMemberRole: (groupId: string, studentId: string, role: GroupRole) => void;
   // Fase 3 & 4 Workspace & Diskusi
@@ -63,7 +73,7 @@ interface StatPythonContextValue {
   updateStudentFeedback: (groupId: string, studentId: string, text: string) => void;
   publishAllEvaluations: () => void;
   markNotificationsRead: (role: UserRole) => void;
-  exportAnonymousResearchCsv: () => string;
+  exportAnonymousResearchCsv: (classId?: string) => string;
 }
 
 const StatPythonContext = createContext<StatPythonContextValue | null>(null);
@@ -106,38 +116,14 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
     }
   }, [state, hydrated]);
 
-  // Sinkronisasi awal ringan jika Supabase tersedia
+  // Pengecekan koneksi ringan ke Supabase tanpa menimpa state multi-kelas & antrean lokal
   useEffect(() => {
     if (!supabaseLive) return;
     const sb = getSupabaseClient();
     if (!sb) return;
     (async () => {
       try {
-        const { data: classesData } = await sb.from('classes').select('*');
-        const { data: groupsData } = await sb.from('groups').select('*, group_members(*)');
-        if (classesData && classesData.length > 0 && groupsData && groupsData.length > 0) {
-          // Sinkronisasi kelompok & kelas bila tersedia di Supabase
-          setState((prev) => ({
-            ...prev,
-            groups: groupsData.map((g: Record<string, unknown>) => ({
-              id: String(g.id),
-              themeId: String(g.theme_id),
-              classId: prev.classes[0]?.id ?? '',
-              approvedProposalId: g.approved_proposal_id ? String(g.approved_proposal_id) : undefined,
-              groupName: String(g.group_name),
-              finalTopicTitle: String(g.final_topic_title),
-              maxMembers: Number(g.max_members ?? 4),
-              status: (g.status as Group['status']) ?? 'open',
-              members: Array.isArray(g.group_members)
-                ? g.group_members.map((m: Record<string, unknown>) => ({
-                    studentId: String(m.student_id),
-                    currentRole: (m.member_role as GroupRole) ?? 'note_taker',
-                    joinedAt: String(m.joined_at ?? new Date().toISOString()),
-                  }))
-                : [],
-            })),
-          }));
-        }
+        await sb.from('classes').select('id').limit(1);
       } catch {
         // Tetap jalankan fallback lokal bila skema belum dijalankan di Supabase
       }
@@ -168,7 +154,17 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
   };
 
   const setActiveRole = (role: UserRole) => setState((p) => ({ ...p, activeRole: role }));
-  const setActiveStudentId = (activeStudentId: string) => setState((p) => ({ ...p, activeStudentId }));
+  const setActiveStudentId = (activeStudentId: string) =>
+    setState((p) => {
+      const studentGroup = p.groups.find((g) => g.members.some((m) => m.studentId === activeStudentId));
+      return {
+        ...p,
+        activeStudentId,
+        activeGroupId: studentGroup?.id ?? '',
+      };
+    });
+  const setActiveTeacherClassId = (activeTeacherClassId: string) =>
+    setState((p) => ({ ...p, activeTeacherClassId }));
   const setActiveGroupId = (activeGroupId: string) => setState((p) => ({ ...p, activeGroupId }));
 
   const resetDemoData = () => {
@@ -179,18 +175,28 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
   const joinClassByCode = (code: string) => {
     const normalized = code.trim().toUpperCase();
     if (!normalized) return { ok: false, message: 'Masukkan kode kelas terlebih dahulu.' };
-    const found = state.classes.find((c) => c.classCode.toUpperCase() === normalized);
-    if (!found) return { ok: false, message: `Kode kelas "${normalized}" tidak ditemukan. Coba ST10B atau PY10C.` };
-    if (found.enrolledStudentIds.includes(state.activeStudentId)) {
-      return { ok: false, message: `Kamu sudah terdaftar di ${found.name}.` };
+
+    const existingClass = state.classes.find((c) =>
+      c.enrolledStudentIds.includes(state.activeStudentId)
+    );
+    if (existingClass) {
+      return {
+        ok: false,
+        message: `Kamu sudah terdaftar di ${existingClass.name} (${existingClass.classCode}). Setiap murid hanya dapat bergabung ke 1 kelas.`,
+      };
     }
+
+    const found = state.classes.find((c) => c.classCode.toUpperCase() === normalized);
+    if (!found) return { ok: false, message: `Kode kelas "${normalized}" tidak ditemukan. Coba ST10A, ST10B, atau PY10C.` };
+
     setState((prev) => ({
       ...prev,
+      activeGroupId: '',
       classes: prev.classes.map((c) =>
         c.id === found.id
           ? {
               ...c,
-              studentCount: c.studentCount + 1,
+              studentCount: c.enrolledStudentIds.length + 1,
               enrolledStudentIds: [...c.enrolledStudentIds, prev.activeStudentId],
             }
           : c
@@ -203,24 +209,48 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
   const createClassRoom = (name: string, subject: string) => {
     const classCode = `IF${Math.floor(100 + Math.random() * 900)}`;
     const newId = makeId('cls');
-    setState((prev) => ({
-      ...prev,
-      classes: [
-        ...prev.classes,
-        {
-          id: newId,
-          teacherId: prev.activeTeacherId,
-          name: name.trim() || 'Kelas Baru',
-          subject: subject.trim() || 'Informatika Fase E',
-          classCode,
-          academicYear: '2026/2027',
-          progressPercent: 10,
-          studentCount: 0,
-          enrolledStudentIds: [],
-        },
-      ],
-      activityLogs: appendLog(prev, 'setup', 'CREATE_CLASS', { name, classCode }),
-    }));
+    const newThemeId = makeId('thm');
+    const cleanName = name.trim() || 'Kelas Baru';
+    setState((prev) => {
+      const templateTheme = prev.themes[0];
+      return {
+        ...prev,
+        activeTeacherClassId: newId,
+        classes: [
+          ...prev.classes,
+          {
+            id: newId,
+            teacherId: prev.activeTeacherId,
+            name: cleanName,
+            subject: subject.trim() || 'Informatika Fase E',
+            classCode,
+            academicYear: '2026/2027',
+            progressPercent: 10,
+            studentCount: 0,
+            enrolledStudentIds: [],
+          },
+        ],
+        themes: [
+          ...prev.themes,
+          {
+            id: newThemeId,
+            classId: newId,
+            title: `Hutanku Dulu, Kini, dan Nanti (Bab 10 — ${cleanName})`,
+            description:
+              templateTheme?.description ??
+              'Memanfaatkan perkakas digital untuk memeriksa kualitas data, menghitung ringkasan angka, membuat grafik, dan menyusun laporan presentasi.',
+            starterClaim:
+              templateTheme?.starterClaim ??
+              'Sebuah unggahan viral mengklaim kerusakan hutan 2024 turun hingga nyaris 0% dibanding 2021. Cek tabel forest_area.csv untuk membuktikannya!',
+            primaryResources: templateTheme?.primaryResources ?? [],
+            activePhase: 1,
+            phaseLocked: false,
+            dueDate: '30 Nov 2026',
+          },
+        ],
+        activityLogs: appendLog(prev, 'setup', 'CREATE_CLASS', { name: cleanName, classCode }),
+      };
+    });
     return { ok: true, classCode };
   };
 
@@ -300,36 +330,239 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
       );
 
       let nextGroups = prev.groups;
+      let nextRotations = prev.roleRotations;
+      let nextJoinRequests = prev.joinRequests;
+      let nextActiveGroupId = prev.activeGroupId;
+
       if (status === 'approved') {
         const alreadyHasGroup = prev.groups.some((g) => g.approvedProposalId === proposalId);
         if (!alreadyHasGroup) {
           const theme = prev.themes.find((t) => t.id === prop.themeId);
-          const groupNumber = prev.groups.length + 1;
+          const classGroupCount = prev.groups.filter((g) => g.themeId === prop.themeId).length;
+          const groupNumber = classGroupCount + 1;
           const newGroupId = makeId('grp');
+          const now = new Date().toISOString();
+
+          // Keluarkan pengaju dari kelompok lain di tema yang sama (jika sempat masuk)
+          const cleanedGroups = prev.groups.map((g) =>
+            g.themeId === prop.themeId
+              ? { ...g, members: g.members.filter((m) => m.studentId !== prop.proposedBy) }
+              : g
+          );
+
+          // Pengaju topik otomatis menjadi anggota pertama (Ketua)
           nextGroups = [
-            ...prev.groups,
+            ...cleanedGroups,
             {
               id: newGroupId,
               themeId: prop.themeId,
-              classId: theme?.classId ?? prev.classes[0]?.id ?? '',
+              classId: theme?.classId ?? prev.activeTeacherClassId,
               approvedProposalId: proposalId,
+              createdByStudentId: prop.proposedBy,
               groupName: createGroupName?.trim() || `Kelompok ${groupNumber}`,
               finalTopicTitle: prop.proposedTitle,
               maxMembers: 4,
               status: 'open',
-              members: [],
+              members: [
+                {
+                  studentId: prop.proposedBy,
+                  currentRole: 'leader',
+                  joinedAt: now,
+                },
+              ],
             },
           ];
+
+          nextRotations = [
+            ...prev.roleRotations,
+            {
+              id: makeId('rr'),
+              groupId: newGroupId,
+              studentId: prop.proposedBy,
+              roleName: 'leader',
+              sessionNumber: 1,
+              assignedAt: now,
+            },
+          ];
+
+          // Tutup permintaan pending pengaju di tema yang sama
+          nextJoinRequests = prev.joinRequests.map((r) =>
+            r.themeId === prop.themeId && r.studentId === prop.proposedBy && r.status === 'pending'
+              ? { ...r, status: 'rejected', teacherNote: 'Otomatis masuk kelompok dari topik sendiri.' }
+              : r
+          );
+
+          if (prev.activeStudentId === prop.proposedBy) {
+            nextActiveGroupId = newGroupId;
+          }
         }
       }
 
       return {
         ...prev,
+        activeGroupId: nextActiveGroupId,
         topicProposals: updatedProposals,
         groups: nextGroups,
+        roleRotations: nextRotations,
+        joinRequests: nextJoinRequests,
         activityLogs: appendLog(prev, 'phase_1', 'CURATE_TOPIC_PROPOSAL', { proposalId, status }),
       };
     });
+  };
+
+  const requestJoinGroup = (groupId: string): { ok: boolean; message: string } => {
+    const target = state.groups.find((g) => g.id === groupId);
+    if (!target) return { ok: false, message: 'Kelompok tidak ditemukan.' };
+    if (target.status !== 'open') return { ok: false, message: 'Kelompok sudah dikunci oleh guru.' };
+    if (target.members.length >= target.maxMembers) {
+      return { ok: false, message: `Kuota ${target.groupName} sudah penuh (4/4). Pilih topik lain.` };
+    }
+
+    const myClass = state.classes.find((c) => c.enrolledStudentIds.includes(state.activeStudentId));
+    if (!myClass || myClass.id !== target.classId) {
+      return { ok: false, message: 'Kamu hanya dapat memilih kelompok di kelasmu sendiri.' };
+    }
+
+    const existingMemberGroup = state.groups.find(
+      (g) => g.themeId === target.themeId && g.members.some((m) => m.studentId === state.activeStudentId)
+    );
+    if (existingMemberGroup) {
+      return { ok: false, message: `Kamu sudah terdaftar resmi di ${existingMemberGroup.groupName}.` };
+    }
+
+    const existingPending = state.joinRequests.find(
+      (r) => r.themeId === target.themeId && r.studentId === state.activeStudentId && r.status === 'pending'
+    );
+    if (existingPending) {
+      if (existingPending.groupId === groupId) {
+        return { ok: false, message: `Permintaan bergabung ke ${target.groupName} sudah dikirim dan menunggu persetujuan guru.` };
+      }
+      const reqGroup = state.groups.find((g) => g.id === existingPending.groupId);
+      return {
+        ok: false,
+        message: `Kamu masih menunggu persetujuan di ${reqGroup?.groupName ?? 'kelompok lain'}. Batalkan permintaan sebelumnya dulu jika ingin pindah.`,
+      };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      joinRequests: [
+        ...prev.joinRequests,
+        {
+          id: makeId('jr'),
+          themeId: target.themeId,
+          groupId: target.id,
+          studentId: prev.activeStudentId,
+          status: 'pending',
+          requestedAt: new Date().toISOString(),
+        },
+      ],
+      activityLogs: appendLog(prev, 'phase_2', 'REQUEST_JOIN_GROUP', { groupId: target.id }, target.id),
+    }));
+
+    return {
+      ok: true,
+      message: `Permintaan bergabung ke ${target.groupName} terkirim! Menunggu persetujuan guru.`,
+    };
+  };
+
+  const cancelJoinRequest = (requestId: string) => {
+    setState((prev) => ({
+      ...prev,
+      joinRequests: prev.joinRequests.filter((r) => r.id !== requestId),
+      activityLogs: appendLog(prev, 'phase_2', 'CANCEL_JOIN_REQUEST', { requestId }),
+    }));
+  };
+
+  const decideJoinRequest = (
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    note?: string
+  ): { ok: boolean; message: string } => {
+    const req = state.joinRequests.find((r) => r.id === requestId);
+    if (!req) return { ok: false, message: 'Permintaan tidak ditemukan.' };
+    const grp = state.groups.find((g) => g.id === req.groupId);
+    if (!grp) return { ok: false, message: 'Kelompok tidak ditemukan.' };
+    const student = state.profiles.find((p) => p.id === req.studentId);
+
+    if (decision === 'approved') {
+      if (grp.members.length >= grp.maxMembers) {
+        return {
+          ok: false,
+          message: `Kuota ${grp.groupName} sudah penuh (4/4). Tolak permintaan ini atau atur ulang anggota terlebih dahulu.`,
+        };
+      }
+      const rolesOrder: GroupRole[] = ['leader', 'note_taker', 'summarizer', 'speaker'];
+      const assignedRole =
+        rolesOrder.find((r) => !grp.members.some((m) => m.currentRole === r)) ??
+        rolesOrder[grp.members.length % 4];
+      const now = new Date().toISOString();
+
+      setState((prev) => {
+        const cleanedGroups = prev.groups.map((g) =>
+          g.themeId === req.themeId
+            ? { ...g, members: g.members.filter((m) => m.studentId !== req.studentId) }
+            : g
+        );
+        const updatedGroups = cleanedGroups.map((g) =>
+          g.id === grp.id
+            ? {
+                ...g,
+                members: [...g.members, { studentId: req.studentId, currentRole: assignedRole, joinedAt: now }],
+              }
+            : g
+        );
+        const updatedRequests = prev.joinRequests.map((r) => {
+          if (r.id === requestId) return { ...r, status: 'approved' as const, teacherNote: note ?? 'Diterima guru.' };
+          if (r.themeId === req.themeId && r.studentId === req.studentId && r.status === 'pending') {
+            return { ...r, status: 'rejected' as const, teacherNote: 'Sudah diterima di kelompok lain.' };
+          }
+          return r;
+        });
+
+        return {
+          ...prev,
+          activeGroupId: prev.activeStudentId === req.studentId ? grp.id : prev.activeGroupId,
+          groups: updatedGroups,
+          joinRequests: updatedRequests,
+          roleRotations: [
+            ...prev.roleRotations,
+            {
+              id: makeId('rr'),
+              groupId: grp.id,
+              studentId: req.studentId,
+              roleName: assignedRole,
+              sessionNumber: 1,
+              assignedAt: now,
+            },
+          ],
+          activityLogs: appendLog(
+            prev,
+            'phase_2',
+            'APPROVE_JOIN_REQUEST',
+            { requestId, studentId: req.studentId, assignedRole },
+            grp.id
+          ),
+        };
+      });
+
+      return { ok: true, message: `${student?.fullName ?? 'Murid'} diterima masuk ke ${grp.groupName}.` };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      joinRequests: prev.joinRequests.map((r) =>
+        r.id === requestId
+          ? {
+              ...r,
+              status: 'rejected',
+              teacherNote: note ?? 'Kuota kelompok terbatas. Silakan pilih topik kelompok lain.',
+            }
+          : r
+      ),
+      activityLogs: appendLog(prev, 'phase_2', 'REJECT_JOIN_REQUEST', { requestId, studentId: req.studentId }, grp.id),
+    }));
+    return { ok: true, message: `Permintaan ${student?.fullName ?? 'Murid'} ditolak.` };
   };
 
   const joinGroupAtomic = async (groupId: string): Promise<{ ok: boolean; message: string }> => {
@@ -426,28 +659,62 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
   const assignStudentToGroupByTeacher = (groupId: string, studentId: string) => {
     const target = state.groups.find((g) => g.id === groupId);
     if (!target) return { ok: false, message: 'Kelompok tidak ditemukan.' };
+    if (!studentId) return { ok: false, message: 'Pilih murid terlebih dahulu.' };
     if (target.members.length >= target.maxMembers) {
       return { ok: false, message: `Kapasitas ${target.groupName} sudah maksimal (4/4).` };
     }
     const rolesOrder: GroupRole[] = ['leader', 'note_taker', 'summarizer', 'speaker'];
     const assignedRole = rolesOrder.find((r) => !target.members.some((m) => m.currentRole === r)) ?? 'note_taker';
+    const now = new Date().toISOString();
 
     setState((prev) => ({
       ...prev,
+      activeGroupId: prev.activeStudentId === studentId ? groupId : prev.activeGroupId,
       groups: prev.groups.map((g) => {
         if (g.themeId !== target.themeId) return g;
         const filtered = g.members.filter((m) => m.studentId !== studentId);
         if (g.id === groupId) {
           return {
             ...g,
-            members: [...filtered, { studentId, currentRole: assignedRole, joinedAt: new Date().toISOString() }],
+            members: [...filtered, { studentId, currentRole: assignedRole, joinedAt: now }],
           };
         }
         return { ...g, members: filtered };
       }),
-      activityLogs: appendLog(prev, 'phase_1', 'TEACHER_ASSIGN_MEMBER', { groupId, studentId }, groupId),
+      joinRequests: prev.joinRequests.map((r) => {
+        if (r.themeId === target.themeId && r.studentId === studentId && r.status === 'pending') {
+          return r.groupId === groupId
+            ? { ...r, status: 'approved', teacherNote: 'Ditempatkan langsung oleh guru.' }
+            : { ...r, status: 'rejected', teacherNote: 'Sudah ditempatkan guru ke kelompok lain.' };
+        }
+        return r;
+      }),
+      roleRotations: [
+        ...prev.roleRotations,
+        {
+          id: makeId('rr'),
+          groupId,
+          studentId,
+          roleName: assignedRole,
+          sessionNumber: 1,
+          assignedAt: now,
+        },
+      ],
+      activityLogs: appendLog(prev, 'phase_2', 'TEACHER_ASSIGN_MEMBER', { groupId, studentId }, groupId),
     }));
-    return { ok: true, message: 'Anggota berhasil disesuaikan.' };
+    const studentName = state.profiles.find((p) => p.id === studentId)?.fullName ?? 'Murid';
+    return { ok: true, message: `${studentName} berhasil dimasukkan ke ${target.groupName}.` };
+  };
+
+  const removeMemberFromGroup = (groupId: string, studentId: string) => {
+    setState((prev) => ({
+      ...prev,
+      activeGroupId: prev.activeStudentId === studentId && prev.activeGroupId === groupId ? '' : prev.activeGroupId,
+      groups: prev.groups.map((g) =>
+        g.id === groupId ? { ...g, members: g.members.filter((m) => m.studentId !== studentId) } : g
+      ),
+      activityLogs: appendLog(prev, 'phase_2', 'TEACHER_REMOVE_MEMBER', { groupId, studentId }, groupId),
+    }));
   };
 
   const saveInvestigationPlan = (plan: InvestigationPlan) => {
@@ -459,7 +726,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
       return {
         ...prev,
         plans: nextPlans,
-        activityLogs: appendLog(prev, 'phase_2', 'SAVE_PLAN', { status: plan.approvalStatus }, plan.groupId),
+        activityLogs: appendLog(prev, 'phase_3', 'SAVE_PLAN', { status: plan.approvalStatus }, plan.groupId),
       };
     });
   };
@@ -467,15 +734,43 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
   const reviewInvestigationPlan = (
     groupId: string,
     approvalStatus: 'approved' | 'revision',
-    feedback: string
+    feedback: string,
+    checks?: { planReviewed: boolean; rolesReviewed: boolean }
   ) => {
-    setState((prev) => ({
-      ...prev,
-      plans: prev.plans.map((p) =>
-        p.groupId === groupId ? { ...p, approvalStatus, teacherFeedback: feedback } : p
-      ),
-      activityLogs: appendLog(prev, 'phase_2', 'REVIEW_PLAN', { approvalStatus }, groupId),
-    }));
+    setState((prev) => {
+      const exists = prev.plans.some((p) => p.groupId === groupId);
+      const updatedPlans = exists
+        ? prev.plans.map((p) =>
+            p.groupId === groupId
+              ? {
+                  ...p,
+                  approvalStatus,
+                  teacherFeedback: feedback,
+                  planReviewed: checks ? checks.planReviewed : approvalStatus === 'approved',
+                  rolesReviewed: checks ? checks.rolesReviewed : approvalStatus === 'approved',
+                }
+              : p
+          )
+        : [
+            ...prev.plans,
+            {
+              groupId,
+              researchQuestions: [],
+              initialHypothesis: '',
+              dataMethod: '',
+              extraSources: [],
+              approvalStatus,
+              teacherFeedback: feedback,
+              planReviewed: checks?.planReviewed ?? false,
+              rolesReviewed: checks?.rolesReviewed ?? false,
+            },
+          ];
+      return {
+        ...prev,
+        plans: updatedPlans,
+        activityLogs: appendLog(prev, 'phase_3', 'REVIEW_PLAN_AND_ROLES', { approvalStatus }, groupId),
+      };
+    });
   };
 
   const rotateGroupRoles = (groupId: string) => {
@@ -506,7 +801,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
         ...prev,
         groups: prev.groups.map((g) => (g.id === groupId ? { ...g, members: rotated } : g)),
         roleRotations: [...prev.roleRotations, ...newRotEntries],
-        activityLogs: appendLog(prev, 'phase_2', 'ROTATE_ROLES', { sessionNumber: nextSess }, groupId),
+        activityLogs: appendLog(prev, 'phase_3', 'ROTATE_ROLES', { sessionNumber: nextSess }, groupId),
       };
     });
   };
@@ -522,7 +817,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
             }
           : g
       ),
-      activityLogs: appendLog(prev, 'phase_2', 'SET_ROLE', { studentId, role }, groupId),
+      activityLogs: appendLog(prev, 'phase_3', 'SET_ROLE', { studentId, role }, groupId),
     }));
   };
 
@@ -828,11 +1123,16 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
     }));
   };
 
-  const exportAnonymousResearchCsv = (): string => {
+  const exportAnonymousResearchCsv = (classId?: string): string => {
     const rows: string[] = [
-      'anonymous_code,kelompok,peran_aktif,jumlah_log_aktivitas,interpretasi,analisis,evaluasi,inferensi,penjelasan_refleksi,rata_rata_kelompok,rata_rata_peer_review',
+      'kelas,anonymous_code,kelompok,peran_aktif,jumlah_log_aktivitas,interpretasi,analisis,evaluasi,inferensi,penjelasan_refleksi,rata_rata_kelompok,rata_rata_peer_review',
     ];
-    for (const grp of state.groups) {
+    const targetGroups = classId
+      ? state.groups.filter((g) => g.classId === classId)
+      : state.groups;
+
+    for (const grp of targetGroups) {
+      const cls = state.classes.find((c) => c.id === grp.classId);
       const ev = state.evaluations.find((e) => e.groupId === grp.id);
       const avgGroup = ev ? Math.round(ev.scores.reduce((a, b) => a + b, 0) / 5) : '';
       for (const m of grp.members) {
@@ -850,6 +1150,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
             : '';
         rows.push(
           [
+            `"${cls?.name ?? ''}"`,
             prof?.anonymousCode ?? 'STD-ANON',
             `"${grp.groupName}"`,
             m.currentRole,
@@ -876,6 +1177,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
         hydrated,
         setActiveRole,
         setActiveStudentId,
+        setActiveTeacherClassId,
         setActiveGroupId,
         resetDemoData,
         joinClassByCode,
@@ -884,8 +1186,12 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
         updateThemePhase,
         submitTopicProposal,
         curateTopicProposal,
+        requestJoinGroup,
+        cancelJoinRequest,
+        decideJoinRequest,
         joinGroupAtomic,
         assignStudentToGroupByTeacher,
+        removeMemberFromGroup,
         saveInvestigationPlan,
         reviewInvestigationPlan,
         rotateGroupRoles,

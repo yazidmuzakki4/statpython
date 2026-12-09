@@ -16,6 +16,7 @@ const CRIT_LABELS: [string, string][] = [
 export default function StudentScoresPage() {
   const { state } = useStatPython();
   const studentId = state.activeStudentId;
+  const myClass = state.classes.find((c) => c.enrolledStudentIds.includes(studentId));
 
   const liveGroup = state.groups.find((g) => g.members.some((m) => m.studentId === studentId));
   const liveEval = liveGroup
@@ -29,7 +30,7 @@ export default function StudentScoresPage() {
     {
       id: 1,
       title: 'Pembersihan Dataset CSV & Anomali',
-      kelas: 'Kelas 10A',
+      kelas: myClass?.name ?? 'Belum Ada Kelas',
       group: liveGroup
         ? `${liveGroup.groupName} • ${liveGroup.members
             .map((m) => state.profiles.find((p) => p.id === m.studentId)?.fullName)
@@ -48,7 +49,7 @@ export default function StudentScoresPage() {
     {
       id: 2,
       title: 'Statistik Deskriptif Dasar',
-      kelas: 'Kelas 10A',
+      kelas: myClass?.name ?? 'Kelas 10A',
       group: 'Kelompok 3 • Aisyah Putri & Budi Santoso',
       date: '12 Okt 2026',
       scores: [88, 86, 90, 84, 87],
@@ -59,7 +60,7 @@ export default function StudentScoresPage() {
     {
       id: 3,
       title: 'Visualisasi Data dengan Matplotlib',
-      kelas: 'Kelas 10A',
+      kelas: myClass?.name ?? 'Kelas 10A',
       group: 'Kelompok 5 • Aisyah Putri & Citra Lestari',
       date: '28 Sep 2026',
       scores: [78, 80, 82, 76, 85],

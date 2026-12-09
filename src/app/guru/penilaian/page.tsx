@@ -33,11 +33,15 @@ const RUBRIC_META = [
 ];
 
 export default function TeacherGradingPage() {
-  const { state, saveTeacherEvaluation, addInlineCodeComment } = useStatPython();
+  const { state, setActiveTeacherClassId, saveTeacherEvaluation, addInlineCodeComment } = useStatPython();
   const [groupIdx, setGroupIdx] = useState(0);
   const [reviewTab, setReviewTab] = useState<'perencanaan' | 'kode' | 'infografis' | 'output'>('perencanaan');
 
-  const group = state.groups[groupIdx] ?? state.groups[0];
+  const activeClass =
+    state.classes.find((c) => c.id === state.activeTeacherClassId) ?? state.classes[0];
+  const classGroups = state.groups.filter((g) => g.classId === activeClass?.id);
+  const safeIdx = classGroups.length > 0 ? Math.min(groupIdx, classGroups.length - 1) : 0;
+  const group = classGroups[safeIdx];
   const existingEval = group ? state.evaluations.find((e) => e.groupId === group.id) : undefined;
   const plan = group ? state.plans.find((p) => p.groupId === group.id) : undefined;
   const pyFiles = group
@@ -132,12 +136,23 @@ export default function TeacherGradingPage() {
               <h1 className="font-display text-base lg:text-lg font-bold text-forest-deep">
                 Penilaian Kelompok &amp; Review Artefak
               </h1>
-              <span className="px-2.5 py-0.5 bg-sage text-forest-heading text-[10px] font-bold rounded-full">
-                Kelas 10A
-              </span>
+              <select
+                value={activeClass?.id ?? ''}
+                onChange={(e) => {
+                  setActiveTeacherClassId(e.target.value);
+                  setGroupIdx(0);
+                }}
+                className="px-2.5 py-0.5 bg-sage text-forest-heading text-[11px] font-bold rounded-full border border-lime-kemakom/40"
+              >
+                {state.classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.classCode})
+                  </option>
+                ))}
+              </select>
             </div>
             <p className="text-[11px] text-ink-muted">
-              {group?.finalTopicTitle}
+              {group?.finalTopicTitle ?? 'Belum ada kelompok terbentuk di kelas ini.'}
             </p>
           </div>
         </div>
@@ -145,30 +160,43 @@ export default function TeacherGradingPage() {
         {/* Selector Kelompok */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setGroupIdx((i) => (i - 1 + state.groups.length) % state.groups.length)}
-            className="w-8 h-8 rounded-lg bg-cream hover:bg-sage flex items-center justify-center text-forest-deep"
+            disabled={classGroups.length === 0}
+            onClick={() =>
+              setGroupIdx((i) =>
+                classGroups.length > 0 ? (i - 1 + classGroups.length) % classGroups.length : 0
+              )
+            }
+            className="w-8 h-8 rounded-lg bg-cream hover:bg-sage disabled:opacity-40 flex items-center justify-center text-forest-deep"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <select
-            value={groupIdx}
+            value={safeIdx}
             onChange={(e) => setGroupIdx(Number(e.target.value))}
+            disabled={classGroups.length === 0}
             className="bg-cream border border-lime-kemakom/40 rounded-xl px-3 py-1.5 text-xs font-bold text-forest-deep"
           >
-            {state.groups.map((g, i) => (
-              <option key={g.id} value={i}>
-                {g.groupName} ({g.members.length}/4 murid)
-              </option>
-            ))}
+            {classGroups.length === 0 ? (
+              <option value={0}>Belum ada kelompok</option>
+            ) : (
+              classGroups.map((g, i) => (
+                <option key={g.id} value={i}>
+                  {g.groupName} ({g.members.length}/4 murid)
+                </option>
+              ))
+            )}
           </select>
           <button
-            onClick={() => setGroupIdx((i) => (i + 1) % state.groups.length)}
-            className="w-8 h-8 rounded-lg bg-cream hover:bg-sage flex items-center justify-center text-forest-deep"
+            disabled={classGroups.length === 0}
+            onClick={() =>
+              setGroupIdx((i) => (classGroups.length > 0 ? (i + 1) % classGroups.length : 0))
+            }
+            className="w-8 h-8 rounded-lg bg-cream hover:bg-sage disabled:opacity-40 flex items-center justify-center text-forest-deep"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
           <span className="text-xs font-bold text-ink-muted ml-1">
-            {groupIdx + 1}/{state.groups.length}
+            {classGroups.length > 0 ? `${safeIdx + 1}/${classGroups.length}` : '0/0'}
           </span>
         </div>
       </header>

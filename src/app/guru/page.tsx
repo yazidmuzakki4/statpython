@@ -18,7 +18,7 @@ import { AppShell } from '@/components/AppShell';
 import { useStatPython } from '@/lib/store';
 
 export default function TeacherDashboardPage() {
-  const { state, createClassRoom, createAssignment, markNotificationsRead } = useStatPython();
+  const { state, setActiveTeacherClassId, createClassRoom, createAssignment, markNotificationsRead } = useStatPython();
   const [searchQuery, setSearchQuery] = useState('');
   const [showClassModal, setShowClassModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
@@ -182,38 +182,47 @@ export default function TeacherDashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredClasses.map((cls) => (
-                  <Link
-                    key={cls.id}
-                    href="/guru/kelas"
-                    className="kemakom-card rounded-2xl p-5 group"
-                  >
-                    <div className="flex justify-between items-center mb-3">
-                      <span className="px-3 py-1 bg-sage text-forest-heading text-[10px] font-bold rounded-full uppercase">
-                        {cls.name}
-                      </span>
-                      <span className="font-mono text-xs font-bold text-teal-dark">
-                        {cls.classCode}
-                      </span>
-                    </div>
-                    <h3 className="font-display font-bold text-base text-forest-deep mb-1 group-hover:text-teal-dark transition-colors">
-                      {cls.subject}
-                    </h3>
-                    <p className="text-xs text-ink-muted mb-4">{cls.studentCount} siswa</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1 mr-4">
-                        <p className="text-[10px] text-ink-muted mb-1">Progres Materi</p>
-                        <div className="w-full bg-cream h-2 rounded-full overflow-hidden">
-                          <div
-                            className="bg-teal-kemakom h-full rounded-full"
-                            style={{ width: `${cls.progressPercent}%` }}
-                          />
+                {filteredClasses.map((cls) => {
+                  const clsTheme = state.themes.find((t) => t.classId === cls.id);
+                  return (
+                    <Link
+                      key={cls.id}
+                      href="/guru/kelas"
+                      onClick={() => setActiveTeacherClassId(cls.id)}
+                      className="kemakom-card rounded-2xl p-5 group"
+                    >
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="px-3 py-1 bg-sage text-forest-heading text-[10px] font-bold rounded-full uppercase">
+                          {cls.name}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-sage-mint text-teal-dark text-[10px] font-bold">
+                            Fase {clsTheme?.activePhase ?? 1}
+                          </span>
+                          <span className="font-mono text-xs font-bold text-teal-dark">
+                            {cls.classCode}
+                          </span>
                         </div>
                       </div>
-                      <span className="text-xs font-bold text-forest-deep">{cls.progressPercent}%</span>
-                    </div>
-                  </Link>
-                ))}
+                      <h3 className="font-display font-bold text-base text-forest-deep mb-1 group-hover:text-teal-dark transition-colors">
+                        {cls.subject}
+                      </h3>
+                      <p className="text-xs text-ink-muted mb-4">{cls.enrolledStudentIds.length} siswa terdaftar</p>
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1 mr-4">
+                          <p className="text-[10px] text-ink-muted mb-1">Progres Materi</p>
+                          <div className="w-full bg-cream h-2 rounded-full overflow-hidden">
+                            <div
+                              className="bg-teal-kemakom h-full rounded-full"
+                              style={{ width: `${cls.progressPercent}%` }}
+                            />
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold text-forest-deep">{cls.progressPercent}%</span>
+                      </div>
+                    </Link>
+                  );
+                })}
 
                 <button
                   onClick={() => setShowClassModal(true)}
@@ -284,10 +293,12 @@ export default function TeacherDashboardPage() {
                 {state.groups.map((grp) => {
                   const evaluated = state.evaluations.some((e) => e.groupId === grp.id && e.published);
                   const firstMember = state.profiles.find((p) => p.id === grp.members[0]?.studentId);
+                  const grpClass = state.classes.find((c) => c.id === grp.classId);
                   return (
                     <Link
                       key={grp.id}
                       href="/guru/penilaian"
+                      onClick={() => grpClass && setActiveTeacherClassId(grpClass.id)}
                       className="kemakom-card rounded-2xl p-4 block"
                     >
                       <div className="flex items-start gap-3">
@@ -312,7 +323,14 @@ export default function TeacherDashboardPage() {
                               {evaluated ? 'Sudah Dinilai' : 'Perlu Nilai'}
                             </span>
                           </div>
-                          <p className="text-xs text-ink-muted truncate">{grp.finalTopicTitle}</p>
+                          <div className="flex items-center gap-1.5">
+                            {grpClass && (
+                              <span className="px-1.5 py-0.5 rounded bg-sage text-[9px] font-bold text-forest-heading flex-shrink-0">
+                                {grpClass.name}
+                              </span>
+                            )}
+                            <p className="text-xs text-ink-muted truncate">{grp.finalTopicTitle}</p>
+                          </div>
                         </div>
                       </div>
                     </Link>

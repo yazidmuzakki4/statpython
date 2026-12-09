@@ -73,6 +73,16 @@ export interface RoleRotationEntry {
   assignedAt: string;
 }
 
+export interface GroupJoinRequest {
+  id: string;
+  themeId: string;
+  groupId: string;
+  studentId: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requestedAt: string; // ISO timestamp for FIFO ordering
+  teacherNote?: string;
+}
+
 export interface InvestigationPlan {
   groupId: string;
   researchQuestions: string[];
@@ -81,6 +91,8 @@ export interface InvestigationPlan {
   extraSources: string[];
   approvalStatus: 'draft' | 'submitted' | 'approved' | 'revision';
   teacherFeedback: string;
+  planReviewed?: boolean;
+  rolesReviewed?: boolean;
 }
 
 export interface ValidationRules {
@@ -211,6 +223,7 @@ export interface Group {
   themeId: string;
   classId: string;
   approvedProposalId?: string;
+  createdByStudentId?: string;
   groupName: string;
   finalTopicTitle: string;
   maxMembers: number; // <= 4
@@ -255,12 +268,14 @@ export interface StatPythonState {
   activeRole: UserRole;
   activeStudentId: string;
   activeTeacherId: string;
+  activeTeacherClassId: string;
   activeGroupId: string;
   profiles: Profile[];
   classes: ClassRoom[];
   themes: Theme[];
   topicProposals: TopicProposal[];
   groups: Group[];
+  joinRequests: GroupJoinRequest[];
   roleRotations: RoleRotationEntry[];
   plans: InvestigationPlan[];
   workspaceFiles: WorkspaceFile[];
