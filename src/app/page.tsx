@@ -158,7 +158,7 @@ export default function PortalPage() {
               </p>
               <div className="grid grid-cols-3 gap-2 pt-1 text-center">
                 <div className="bg-black/25 rounded-xl p-3">
-                  <p className="text-lg font-bold text-ambercta-yellow">Python Web</p>
+                  <p className="text-lg font-bold text-ambercta-yellow">Python</p>
                   <p className="text-[10px] text-white/70">pandas &amp; grafik</p>
                 </div>
                 <div className="bg-black/25 rounded-xl p-3">
@@ -208,7 +208,7 @@ export default function PortalPage() {
       </section>
 
       <footer className="bg-forest-deep text-white/70 py-5 px-6 text-center text-xs">
-        StatPython • Lab Data &amp; Analisis Kolaboratif • Pendidikan Ilmu Komputer FPMIPA UPI
+        StatPython • Lab Data &amp; Analisis Kolaboratif
       </footer>
     </div>
   );
