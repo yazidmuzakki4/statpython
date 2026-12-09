@@ -1,0 +1,109 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --kemakom-cream: #F2F4E6;
+  --kemakom-sage: #E4E9CC;
+  --kemakom-mint: #E9FFF5;
+  --kemakom-lime-soft: #E9FEC6;
+  --kemakom-forest-deep: #093128;
+  --kemakom-forest: #0D4035;
+  --kemakom-heading: #2A4D2E;
+  --kemakom-olive: #667F3B;
+  --kemakom-lime: #9DB238;
+  --kemakom-lime-bright: #A4B938;
+  --kemakom-teal: #1DB9A1;
+  --kemakom-teal-dark: #12806F;
+  --kemakom-orange: #F57B10;
+  --kemakom-yellow: #FFEE5B;
+}
+
+html,
+body {
+  background-color: #F2F4E6;
+  color: #2D3A2D;
+  min-height: 100%;
+}
+
+/* Komponen gaya KEMAKOM */
+.kemakom-card {
+  background-color: #FFFFFF;
+  border: 1px solid rgba(157, 178, 56, 0.28);
+  box-shadow: 0 2px 12px rgba(9, 49, 40, 0.06);
+  transition: all 0.22s ease;
+}
+
+.kemakom-card:hover {
+  border-color: rgba(157, 178, 56, 0.62);
+  box-shadow: 0 6px 20px rgba(9, 49, 40, 0.1);
+}
+
+.kemakom-sidebar {
+  background: linear-gradient(195deg, #0D4035 0%, #093128 65%, #163B2C 100%);
+}
+
+.kemakom-hero {
+  background: linear-gradient(135deg, #093128 0%, #0D4035 45%, #2A4D2E 78%, #667F3B 100%);
+}
+
+.kemakom-nav-gradient {
+  background: linear-gradient(238deg, #A4B938 0%, #667F3B 53.4%, #093128 100%);
+}
+
+.kemakom-cta-btn {
+  background: linear-gradient(90deg, #F57B10 0%, #FD9801 70%, #EEC22B 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(245, 123, 16, 0.28);
+  transition: all 0.2s ease;
+}
+
+.kemakom-cta-btn:hover {
+  background: linear-gradient(90deg, #FD7A01 0%, #F57B10 75%, #FD9801 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(245, 123, 16, 0.38);
+}
+
+.kemakom-forest-btn {
+  background: linear-gradient(90deg, #2A4D2E 0%, #388E3C 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(42, 77, 46, 0.2);
+  transition: all 0.2s ease;
+}
+
+.kemakom-forest-btn:hover {
+  background: linear-gradient(90deg, #0D4035 0%, #2A4D2E 100%);
+  transform: translateY(-1px);
+}
+
+/* Custom scrollbar bernuansa hijau-olive KEMAKOM */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(157, 178, 56, 0.08);
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(102, 127, 59, 0.42);
+  border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(13, 64, 53, 0.65);
+}
+
+/* Editor Kode & Terminal Deep Forest */
+.forest-terminal {
+  background-color: #0B221D;
+  color: #EBF5EE;
+}
+
+.forest-terminal-dark {
+  background-color: #081915;
+  color: #EBF5EE;
+}
