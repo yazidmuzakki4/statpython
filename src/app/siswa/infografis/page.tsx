@@ -111,7 +111,7 @@ export default function InfographicBuilderPage() {
       <header className="h-16 bg-white/90 border-b border-lime-kemakom/30 px-6 flex items-center justify-between flex-shrink-0 z-10">
         <div className="flex items-center gap-3 min-w-0">
           <span className="px-3 py-1 bg-sage text-forest-heading text-[10px] font-bold rounded-full uppercase">
-            Fase 5 • Infografis
+            Presentasi
           </span>
           <h1 className="font-display text-base lg:text-lg font-bold text-forest-deep truncate">
             {group?.finalTopicTitle ?? 'Pembuat Infografis Kelompok'}
@@ -166,7 +166,7 @@ export default function InfographicBuilderPage() {
             <div className="p-4 border-b border-sage space-y-2.5">
               <div className="flex items-center justify-between">
                 <h3 className="text-[10px] font-bold text-olive uppercase tracking-widest">
-                  Grafik Saya (Pyodide)
+                  Grafik dari Ruang Kode
                 </h3>
                 <span className="text-[11px] font-bold text-teal-dark">{groupCharts.length}</span>
               </div>
@@ -207,7 +207,7 @@ export default function InfographicBuilderPage() {
                 { type: 'heading' as const, label: 'Blok Judul', icon: Heading, def: 'Judul Bagian Baru' },
                 { type: 'text' as const, label: 'Teks Biasa', icon: Type, def: 'Subjudul atau keterangan singkat' },
                 { type: 'paragraph' as const, label: 'Paragraf Analisis', icon: AlignLeft, def: 'Tuliskan analisis data berdasarkan tabel dan grafik...' },
-                { type: 'conclusion' as const, label: 'Blok Simpulan Kontradiksi', icon: CheckCircle2, def: 'Penyelesaian Kontradiksi: ...' },
+                { type: 'conclusion' as const, label: 'Blok Kesimpulan', icon: CheckCircle2, def: 'Kesimpulan Kelompok: ...' },
               ].map((b) => {
                 const Icon = b.icon;
                 return (
@@ -223,22 +223,22 @@ export default function InfographicBuilderPage() {
               })}
             </div>
 
-            {/* Kontrol Privasi Publikasi (X.AD.11) */}
+            {/* Kontrol Privasi Publikasi */}
             <div className="p-4 space-y-2.5">
               <h3 className="text-[10px] font-bold text-olive uppercase tracking-widest flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-teal-dark" /> Privasi Publikasi (X.AD.11)
+                <Lock className="w-3.5 h-3.5 text-teal-dark" /> Siapa yang Boleh Melihat Laporan Ini?
               </h3>
               <select
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as VisibilityLevel)}
                 className="w-full bg-cream border border-lime-kemakom/40 rounded-xl px-3 py-2 text-xs font-semibold text-forest-deep"
               >
-                <option value="private_group">Private Group (Internal Kelompok)</option>
-                <option value="class_only">Class Only (Presentasi Kelas)</option>
-                <option value="anonymized_public">Anonymized Public (Teranonimkan)</option>
+                <option value="private_group">Hanya Kelompok Kami</option>
+                <option value="class_only">Teman Sekelas &amp; Guru</option>
+                <option value="anonymized_public">Umum (Data Pribadi Disembunyikan)</option>
               </select>
               <p className="text-[10px] text-ink-muted leading-relaxed">
-                <strong>Privacy Gate:</strong> Publikasi ke kelas/publik otomatis diblokir bila dataset masih memuat kolom PII berstatus &ldquo;Tampilkan Asli&rdquo;.
+                <strong>Pemeriksaan Privasi:</strong> Jika masih ada kolom data pribadi (seperti nama atau nomor HP) yang tampil penuh, sistem akan memintamu menyamarkannya dulu di Tabel Data sebelum dibagikan ke kelas.
               </p>
             </div>
           </aside>

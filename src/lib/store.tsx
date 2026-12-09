@@ -21,7 +21,7 @@ import {
 import { INITIAL_STATPYTHON_STATE } from '@/lib/seedData';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 
-const STORAGE_KEY = 'statpython_kemakom_state_v1';
+const STORAGE_KEY = 'statpython_kemakom_state_v2';
 
 interface StatPythonContextValue {
   state: StatPythonState;
@@ -411,7 +411,16 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
       };
     });
 
-    return { ok: true, message: `Berhasil bergabung ke ${target.groupName} dengan peran awal ${assignedRole}!` };
+    const roleLabelsId: Record<GroupRole, string> = {
+      leader: 'Ketua',
+      note_taker: 'Pencatat Data',
+      summarizer: 'Peringkas',
+      speaker: 'Pembicara',
+    };
+    return {
+      ok: true,
+      message: `Berhasil bergabung ke ${target.groupName} dengan peran awal ${roleLabelsId[assignedRole]}!`,
+    };
   };
 
   const assignStudentToGroupByTeacher = (groupId: string, studentId: string) => {
@@ -655,7 +664,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
       if (unprotectedPii.length > 0) {
         return {
           ok: false,
-          message: `Privacy Gate memblokir publikasi! Kolom PII berikut masih berstatus "Tampilkan Asli": ${unprotectedPii.join(', ')}. Samarkan atau kecualikan di Lab CSV terlebih dahulu.`,
+          message: `Tunggu sebentar! Kolom data pribadi berikut masih terlihat penuh: ${unprotectedPii.join(', ')}. Samarkan atau sembunyikan dulu di Tabel Data sebelum dibagikan ke kelas.`,
         };
       }
     }
@@ -678,7 +687,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
 
     return {
       ok: true,
-      message: `Laporan berhasil dipublikasikan dengan tingkat privasi "${visibility}" (lolos Privacy Gate X.AD.11).`,
+      message: `Laporan berhasil dikirim ke guru dan dibagikan sesuai pilihan privasi kelompokmu!`,
     };
   };
 

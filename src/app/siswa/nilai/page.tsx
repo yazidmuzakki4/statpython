@@ -10,7 +10,7 @@ const CRIT_LABELS: [string, string][] = [
   ['Analisis', 'Kematangan perencanaan & deteksi anomali'],
   ['Evaluasi', 'Pelaksanaan validasi & kelayakan diagram'],
   ['Inferensi', 'Penarikan simpulan berbasis bukti Python'],
-  ['Penjelasan & Refleksi', 'Infografis, presentasi, & self-regulation'],
+  ['Penjelasan & Refleksi', 'Infografis, presentasi, & refleksi belajar'],
 ];
 
 export default function StudentScoresPage() {

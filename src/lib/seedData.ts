@@ -28,7 +28,7 @@ print("Total baris mentah:", len(df_raw))
 print("Status verifikasi:")
 print(df_raw['Status_Verifikasi'].value_counts())
 
-# Pembersihan data (X.AD.1 & X.AD.5): konversi numerik & buang nilai negatif/tahun anomali
+# Pembersihan data: ubah ke angka & buang nilai negatif atau tahun yang keliru
 df = df_raw.copy()
 df['Deforestasi_Ribu_Ha'] = pd.to_numeric(df['Deforestasi_Ribu_Ha'], errors='coerce')
 df_clean = df[(df['Tahun'] <= 2024) & (df['Deforestasi_Ribu_Ha'] >= 0)].dropna(subset=['Deforestasi_Ribu_Ha'])
@@ -184,7 +184,7 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
       id: '33333333-3333-3333-3333-333333333301',
       teacherId: '11111111-1111-1111-1111-111111111101',
       name: 'Kelas 10A',
-      subject: 'Informatika: Bab 10 (Literasi Digital)',
+      subject: 'Informatika: Bab 10 (Analisis Data)',
       classCode: 'ST10A',
       academicYear: '2026/2027',
       progressPercent: 54,
@@ -202,7 +202,7 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
       id: '33333333-3333-3333-3333-333333333302',
       teacherId: '11111111-1111-1111-1111-111111111101',
       name: 'Kelas 10B',
-      subject: 'Informatika: Bab 10 (Literasi Digital)',
+      subject: 'Informatika: Bab 10 (Analisis Data)',
       classCode: 'ST10B',
       academicYear: '2026/2027',
       progressPercent: 67,
@@ -216,7 +216,7 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
       id: '33333333-3333-3333-3333-333333333303',
       teacherId: '11111111-1111-1111-1111-111111111101',
       name: 'Kelas 10C',
-      subject: 'Informatika: Bab 10 (Literasi Digital)',
+      subject: 'Informatika: Bab 10 (Analisis Data)',
       classCode: 'PY10C',
       academicYear: '2026/2027',
       progressPercent: 80,
@@ -233,19 +233,19 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
       classId: '33333333-3333-3333-3333-333333333301',
       title: 'Hutanku Dulu, Kini, dan Nanti (Bab 10)',
       description:
-        'Memahami pemanfaatan beragam perkakas digital untuk membuat laporan, presentasi, serta analisis & interpretasi data (Keputusan BSKAP No. 32/2024).',
+        'Memanfaatkan perkakas digital untuk memeriksa kualitas data, menghitung ringkasan angka, membuat grafik, dan menyusun laporan presentasi.',
       starterClaim:
-        'Sebuah unggahan viral mengklaim kerusakan hutan 2024 turun hingga nyaris 0% dibanding 2021. Selidiki dataset forest_area.csv untuk menemukan apakah klaim itu valid atau menyembunyikan anomali!',
+        'Sebuah unggahan viral mengklaim kerusakan hutan 2024 turun hingga nyaris 0% dibanding 2021. Cek tabel forest_area.csv untuk membuktikan apakah klaim itu benar atau ada data yang keliru!',
       primaryResources: [
         {
-          title: 'Buku Paket Informatika Fase E — Elemen Literasi Digital',
-          type: 'Sumber Pokok Guru',
-          summary: 'Konsep tipe data, validasi input, Sort/Search, statistika deskriptif, dan privasi publikasi.',
+          title: 'Buku Paket Informatika Kelas X — Bab Analisis Data',
+          type: 'Materi dari Guru',
+          summary: 'Jenis data, aturan batasan input, urut & cari data, ringkasan angka, dan keamanan data pribadi.',
         },
         {
-          title: 'Dataset Kurasi: forest_area.csv (2015–2024)',
-          type: 'Dataset Lab',
-          summary: 'Memuat data luas hutan, deforestasi per pulau, status verifikasi, serta kolom PII simulasi.',
+          title: 'Tabel Data Latihan: forest_area.csv (2015–2024)',
+          type: 'Data Kelompok',
+          summary: 'Berisi data luas hutan, penyusutan per pulau, status pengecekan, serta contoh data pribadi pelapor.',
         },
       ],
       activePhase: 3,
@@ -282,7 +282,7 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
       proposedBy: '22222222-2222-2222-2222-222222222209',
       proposedTitle: 'Dampak Data Belum Terverifikasi & Privasi Pelapor',
       initialQuestion: 'Seberapa besar baris NULL memengaruhi rata-rata dan bagaimana menjaga privasi pelapor?',
-      interestReason: 'Fokus pada aspek kualitas data (X.AD.5) dan perlindungan PII (X.AD.2).',
+      interestReason: 'Fokus mengecek kualitas data kosong dan menjaga kerahasiaan identitas pelapor.',
       status: 'pending',
       teacherNote: '',
       createdAt: '2026-10-18T09:05:00Z',
@@ -373,13 +373,13 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
       initialHypothesis:
         'Kami menduga penurunan tajam pada tahun 2024 disebabkan beberapa baris masih berstatus Belum Diverifikasi, bernilai negatif (-45.5), atau teks ("seratus") sehingga gagal masuk perhitungan.',
       dataMethod:
-        'Audit tipe data kolom (X.AD.1), terapkan aturan pembatasan input positif (X.AD.5), samarkan kolom Nama_Pelapor dan No_HP_Pelapor (X.AD.2), lalu analisis deskriptif dan visualisasi dengan Python pandas/matplotlib.',
+        'Periksa jenis data tiap kolom, pasang aturan batas nilai positif, samarkan kolom Nama_Pelapor dan No_HP_Pelapor, lalu hitung ringkasan angka dan buat grafik dengan Python.',
       extraSources: [
-        'Buku Paket Informatika Fase E Kemendikbudristek Bab 10',
-        'Dataset Kurasi forest_area.csv',
+        'Buku Paket Informatika Kelas X Bab 10',
+        'Tabel Data forest_area.csv',
       ],
       approvalStatus: 'approved',
-      teacherFeedback: 'Pertanyaan investigasi sudah tajam dan pembagian peran jelas. Silakan lanjut ke Lab Data!',
+      teacherFeedback: 'Pertanyaan sudah tajam dan pembagian tugas kelompok jelas. Silakan lanjut olah data di Ruang Kerja!',
     },
   ],
   workspaceFiles: [
@@ -437,7 +437,7 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
         {
           id: 'cell-2',
           type: 'text',
-          content: 'Investigasi Kelompok 3 • Elemen Literasi Digital Fase E • Dataset Terverifikasi',
+          content: 'Laporan Kelompok 3 • Informatika Kelas X • Data Sudah Diperiksa',
           authorId: '22222222-2222-2222-2222-222222222201',
         },
         {
@@ -449,7 +449,7 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
         {
           id: 'cell-4',
           type: 'conclusion',
-          content: 'Penyelesaian Kontradiksi: Klaim bahwa deforestasi 2024 nyaris nol terbukti keliru. Tiga baris laporan tahun 2024/2099 memuat anomali (-45.5, teks "seratus", NULL) dan belum terverifikasi. Data PII pelapor telah disamarkan sebelum publikasi.',
+          content: 'Kesimpulan: Klaim bahwa deforestasi 2024 nyaris nol terbukti keliru. Tiga baris laporan tahun 2024/2099 memuat data aneh (-45.5, teks "seratus", kosong) dan belum diverifikasi. Data pribadi pelapor sudah disamarkan sebelum dibagikan.',
           authorId: '22222222-2222-2222-2222-222222222202',
         },
       ],
@@ -578,7 +578,7 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
       id: 'n-2',
       targetRole: 'student',
       title: 'Pak Aris Wibowo membuat pengumuman baru!',
-      description: '"Perhatikan baris anomali dan lindungi kolom PII pelapor sebelum mempublikasikan infografis."',
+      description: '"Periksa data yang keliru dan pastikan kolom data pribadi pelapor sudah disamarkan sebelum mengirim presentasi."',
       timeAgo: '1 jam yang lalu',
       kind: 'announcement',
       unread: true,
@@ -597,8 +597,8 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
     {
       id: 'asg-1',
       classId: '33333333-3333-3333-3333-333333333301',
-      title: 'Pembersihan Dataset CSV & Audit Anomali',
-      category: 'Fase 3 • Lab Data (X.AD.1–X.AD.7)',
+      title: 'Pembersihan Tabel CSV & Cek Data Keliru',
+      category: 'Langkah 3 • Olah Data & Kode',
       dueLabel: 'Tenggat: 26 Okt 2026',
       submittedCount: 24,
       totalStudents: 32,
@@ -607,8 +607,8 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
     {
       id: 'asg-2',
       classId: '33333333-3333-3333-3333-333333333302',
-      title: 'Visualisasi & Evaluasi Jenis Diagram',
-      category: 'Fase 4 • Analisis Deskriptif (X.AD.8–X.AD.10)',
+      title: 'Membuat Grafik & Catatan Kelebihannya',
+      category: 'Langkah 4 • Grafik & Temuan',
       dueLabel: 'Tenggat: 28 Okt 2026',
       submittedCount: 18,
       totalStudents: 30,
@@ -617,8 +617,8 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
     {
       id: 'asg-3',
       classId: '33333333-3333-3333-3333-333333333303',
-      title: 'Infografis & Publikasi Sesuai Privasi',
-      category: 'Fase 5 • Presentasi (X.AD.11)',
+      title: 'Presentasi Kelompok & Menjaga Privasi',
+      category: 'Langkah 5 • Susun Presentasi',
       dueLabel: 'Tenggat: 30 Okt 2026',
       submittedCount: 10,
       totalStudents: 34,
@@ -627,6 +627,6 @@ export const INITIAL_STATPYTHON_STATE: StatPythonState = {
   ],
   lastConsoleOutput: {
     '66666666-6666-6666-6666-666666666603':
-      '>>> Klik "Jalankan Kode" untuk mengeksekusi Python nyata di browser melalui Pyodide (pandas, numpy, matplotlib, seaborn)...',
+      '>>> Klik "Jalankan Kode" untuk menjalankan Python langsung di browser dan melihat hasil tabel serta grafiknya...',
   },
 };

@@ -36,6 +36,13 @@ import {
 import { executePythonInBrowser, isPyodideLoaded } from '@/lib/pyodide';
 import { ArgumentTag, ColumnConfig, DataColumnType, PiiPolicy } from '@/types/statpython';
 
+const ARG_TAG_LABELS: Record<ArgumentTag, string> = {
+  evidence: 'Bukti Data',
+  question: 'Pertanyaan',
+  rebuttal: 'Sanggahan',
+  consensus: 'Kesepakatan',
+};
+
 export default function WorkspacePage() {
   const {
     state,
@@ -59,7 +66,7 @@ export default function WorkspacePage() {
 
   // Pyodide state
   const [isRunning, setIsRunning] = useState(false);
-  const [pyStatus, setPyStatus] = useState(isPyodideLoaded() ? 'Python Siap' : 'Pyodide (Siap Dimuat)');
+  const [pyStatus, setPyStatus] = useState(isPyodideLoaded() ? 'Python Siap' : 'Siap dijalankan');
   const [runtimeCharts, setRuntimeCharts] = useState<string[]>([]);
   const [execDuration, setExecDuration] = useState<number | null>(null);
 
@@ -154,7 +161,7 @@ export default function WorkspacePage() {
     const res = await executePythonInBrowser(activePyFile.content, csvPayload, (st) => setPyStatus(st));
 
     const combinedOut = [
-      `>>> Menjalankan ${activePyFile.fileName} (Pyodide WebAssembly)...`,
+      `>>> Menjalankan ${activePyFile.fileName}...`,
       res.stdout.trim(),
       res.stderr ? `\n[ERROR]\n${res.stderr.trim()}` : '',
       `\n>>> Selesai dalam ${(res.durationMs / 1000).toFixed(2)} detik (${res.charts.length} grafik dihasilkan)`,
@@ -207,7 +214,7 @@ export default function WorkspacePage() {
     const validation = validateRowAgainstConfigs(manualRowDraft, colConfigs);
     if (!validation.isValid) {
       const firstErr = Object.values(validation.cellErrors)[0];
-      setManualRowError(`Aturan Validasi (X.AD.5) menolak baris: ${firstErr}`);
+      setManualRowError(`Data belum sesuai aturan kolom: ${firstErr}`);
       return;
     }
     setManualRowError('');
@@ -249,7 +256,7 @@ export default function WorkspacePage() {
     setProsNote('');
     setConsNote('');
     setContradictionNote('');
-    setExportNotice('Grafik & Kartu Evaluasi Diagram (X.AD.10) tersimpan ke aset Infografis!');
+    setExportNotice('Grafik dan catatannya berhasil dikirim ke halaman Presentasi!');
     setTimeout(() => setExportNotice(''), 4000);
   };
 
@@ -268,7 +275,7 @@ export default function WorkspacePage() {
       <header className="h-16 bg-white/90 border-b border-lime-kemakom/30 px-5 flex items-center justify-between flex-shrink-0 z-10">
         <div className="flex items-center gap-3 min-w-0">
           <span className="px-3 py-1 bg-sage text-forest-heading text-[10px] font-bold rounded-full uppercase flex-shrink-0">
-            Fase 3–4 • Lab
+            Ruang Kerja
           </span>
           <h1 className="font-display text-base lg:text-lg font-bold text-forest-deep truncate">
             {group?.finalTopicTitle ?? 'Analisis Penurunan Luas Hutan Indonesia'}
@@ -301,7 +308,7 @@ export default function WorkspacePage() {
             onClick={() => setShowCsvLab(true)}
             className="px-3.5 py-2 rounded-xl border border-olive/40 bg-sage-mint text-forest-heading text-xs font-bold hover:bg-sage inline-flex items-center gap-1.5"
           >
-            <Table2 className="w-3.5 h-3.5" /> Lab Tabel CSV
+            <Table2 className="w-3.5 h-3.5" /> Lihat Tabel Data
           </button>
 
           <button
@@ -335,7 +342,7 @@ export default function WorkspacePage() {
         <div className="w-[235px] bg-white border-r border-lime-kemakom/25 flex flex-col flex-shrink-0">
           <div className="p-4 border-b border-sage">
             <h3 className="text-[10px] font-bold text-olive uppercase tracking-widest mb-2.5">
-              File &amp; Data (X.AD.2–3)
+              File &amp; Dataset
             </h3>
             <input
               ref={fileInputRef}
@@ -401,7 +408,7 @@ export default function WorkspacePage() {
 
             <div className="p-3 rounded-xl bg-sage-lime/50 border border-lime-kemakom/40 text-[11px] space-y-1.5">
               <p className="font-bold text-forest-heading flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-ambercta" /> Audit Cepat Data
+                <Sparkles className="w-3.5 h-3.5 text-ambercta" /> Cek Kualitas Data
               </p>
               <p className="text-ink-muted">
                 Baris Valid: <strong className="text-teal-dark">{validRowCount}/{processedRows.length}</strong>
@@ -410,7 +417,7 @@ export default function WorkspacePage() {
                 onClick={() => setShowCsvLab(true)}
                 className="text-xs font-bold text-forest-deep underline"
               >
-                Periksa Anomali &amp; PII →
+                Periksa Data &amp; Privasi →
               </button>
             </div>
           </div>
@@ -469,7 +476,7 @@ export default function WorkspacePage() {
           <div className="h-7 border-t border-lime-kemakom/20 bg-forest-terminalDark px-4 flex items-center justify-between text-[10px] font-mono text-white/60 flex-shrink-0">
             <div className="flex items-center gap-4">
               <span>{lineCount} baris</span>
-              <span>Python 3.12 (Pyodide WebAssembly)</span>
+              <span>Python 3.12 (Browser)</span>
             </div>
             <div className="flex items-center gap-3">
               {execDuration !== null && <span>{(execDuration / 1000).toFixed(2)}s</span>}
@@ -564,7 +571,7 @@ export default function WorkspacePage() {
           {outputTab === 'diskusi' && (
             <div className="flex-1 flex flex-col overflow-hidden bg-cream-soft">
               <div className="px-4 py-2.5 bg-sage-mint border-b border-teal-kemakom/25 text-[11px] text-teal-dark font-medium">
-                <strong>Etika Diskusi:</strong> Gunakan bahasa santun, sertakan bukti baris/grafik, &amp; beri tag argumen.
+                <strong>Aturan Diskusi:</strong> Sampaikan pendapat dengan sopan dan sertakan bukti dari tabel atau grafik.
               </div>
               <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3">
                 {state.discussions
@@ -575,8 +582,8 @@ export default function WorkspacePage() {
                       <div key={d.id} className="bg-white border border-sage rounded-xl p-3 text-xs space-y-1">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-forest-deep">{author?.fullName}</span>
-                          <span className="px-2 py-0.5 rounded-full bg-sage text-forest-heading text-[9px] font-bold uppercase">
-                            {d.argumentTag}
+                          <span className="px-2 py-0.5 rounded-full bg-sage text-forest-heading text-[9px] font-bold">
+                            {ARG_TAG_LABELS[d.argumentTag] ?? d.argumentTag}
                           </span>
                         </div>
                         <p className="text-ink leading-relaxed">{d.message}</p>
@@ -623,10 +630,10 @@ export default function WorkspacePage() {
             <div className="px-6 py-4 bg-white border-b border-sage flex items-center justify-between">
               <div>
                 <h2 className="font-display text-lg font-bold text-forest-deep">
-                  Laboratorium Data CSV Interaktif — {activeCsvFile.fileName}
+                  Tabel Data Interaktif — {activeCsvFile.fileName}
                 </h2>
                 <p className="text-xs text-ink-muted">
-                  Tipe Data (X.AD.1) • Privasi PII (X.AD.2) • Input Manual (X.AD.3) • Validasi (X.AD.5) • Sort &amp; Search (X.AD.6–7) • Deskriptif (X.AD.4)
+                  Periksa jenis data, lindungi data pribadi, tambahkan baris baru, urutkan, cari, dan lihat ringkasan angka.
                 </p>
               </div>
               <button
@@ -646,7 +653,7 @@ export default function WorkspacePage() {
                     type="text"
                     value={csvSearch}
                     onChange={(e) => setCsvSearch(e.target.value)}
-                    placeholder="Search data di semua kolom (X.AD.7)..."
+                    placeholder="Cari kata atau angka di tabel..."
                     className="w-full bg-cream border border-lime-kemakom/40 rounded-xl pl-9 pr-3 py-2 text-xs"
                   />
                 </div>
@@ -657,7 +664,7 @@ export default function WorkspacePage() {
                     onChange={(e) => setSortCol(e.target.value)}
                     className="bg-cream border border-lime-kemakom/40 rounded-xl px-3 py-2 text-xs font-semibold"
                   >
-                    <option value="">Urutkan Kolom (X.AD.6)...</option>
+                    <option value="">Urutkan berdasarkan...</option>
                     {parsedCsv.headers.map((h) => (
                       <option key={h} value={h}>
                         {h}
@@ -695,7 +702,7 @@ export default function WorkspacePage() {
                             {h}{' '}
                             {cfg?.isPii && (
                               <span className="ml-1 px-1.5 py-0.5 bg-ambercta text-white text-[9px] rounded">
-                                PII
+                                Rahasia
                               </span>
                             )}
                           </th>
@@ -747,11 +754,11 @@ export default function WorkspacePage() {
                 {activeColCfg && (
                   <div className="bg-white rounded-2xl border border-sage p-4 space-y-3">
                     <h4 className="font-display font-bold text-sm text-forest-deep flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-teal-dark" /> Inspektor Kolom: {activeColCfg.key}
+                      <Shield className="w-4 h-4 text-teal-dark" /> Pengaturan Kolom: {activeColCfg.key}
                     </h4>
                     <div>
                       <label className="block text-[11px] font-bold text-ink-muted mb-1">
-                        Tipe Data (X.AD.1)
+                        Jenis Data
                       </label>
                       <select
                         value={activeColCfg.dataType}
@@ -760,18 +767,18 @@ export default function WorkspacePage() {
                         }
                         className="w-full bg-cream border border-lime-kemakom/40 rounded-lg px-2.5 py-1.5 text-xs"
                       >
-                        <option value="string">String (Teks)</option>
-                        <option value="integer">Integer (Bilangan Bulat)</option>
-                        <option value="float">Float (Desimal)</option>
-                        <option value="date">Date (Tanggal)</option>
-                        <option value="boolean">Boolean</option>
+                        <option value="string">Teks (String)</option>
+                        <option value="integer">Angka Bulat (Integer)</option>
+                        <option value="float">Angka Desimal (Float)</option>
+                        <option value="date">Tanggal (Date)</option>
+                        <option value="boolean">Ya / Tidak (Boolean)</option>
                       </select>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="block text-[10px] font-bold text-ink-muted mb-1">
-                          Min (X.AD.5)
+                          Batas Minimum
                         </label>
                         <input
                           type="number"
@@ -789,7 +796,7 @@ export default function WorkspacePage() {
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold text-ink-muted mb-1">
-                          Max (X.AD.5)
+                          Batas Maksimum
                         </label>
                         <input
                           type="number"
@@ -819,7 +826,7 @@ export default function WorkspacePage() {
                             })
                           }
                         />
-                        Tandai Kolom PII (X.AD.2)
+                        Data Pribadi / Rahasia
                       </label>
                       {activeColCfg.isPii && (
                         <select
@@ -829,8 +836,8 @@ export default function WorkspacePage() {
                           }
                           className="bg-sage-mint border border-teal-kemakom/40 rounded-lg px-2 py-1 text-[11px] font-bold text-teal-dark"
                         >
-                          <option value="mask">Masking (***)</option>
-                          <option value="exclude">Kecualikan</option>
+                          <option value="mask">Samarkan (***)</option>
+                          <option value="exclude">Sembunyikan</option>
                           <option value="show">Tampilkan Asli</option>
                         </select>
                       )}
@@ -838,42 +845,42 @@ export default function WorkspacePage() {
                   </div>
                 )}
 
-                {/* Studio Statistika Deskriptif (X.AD.4) */}
+                {/* Ringkasan Angka */}
                 <div className="bg-white rounded-2xl border border-sage p-4 space-y-3">
                   <h4 className="font-display font-bold text-sm text-forest-deep">
-                    Statistika Deskriptif: {statsSummary.column}
+                    Ringkasan Angka: {statsSummary.column}
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="p-2.5 rounded-xl bg-cream">
-                      <span className="text-[10px] text-ink-muted block">Valid / Kosong</span>
+                      <span className="text-[10px] text-ink-muted block">Terisi / Kosong</span>
                       <strong className="text-forest-deep">
-                        {statsSummary.validCount} / {statsSummary.nullCount} NULL
+                        {statsSummary.validCount} / {statsSummary.nullCount} kosong
                       </strong>
                     </div>
                     <div className="p-2.5 rounded-xl bg-cream">
-                      <span className="text-[10px] text-ink-muted block">Min / Max</span>
+                      <span className="text-[10px] text-ink-muted block">Terkecil / Terbesar</span>
                       <strong className="text-forest-deep">
                         {statsSummary.min ?? '-'} / {statsSummary.max ?? '-'}
                       </strong>
                     </div>
                     <div className="p-2.5 rounded-xl bg-sage-mint">
-                      <span className="text-[10px] text-teal-dark block">Mean (Rata-rata)</span>
+                      <span className="text-[10px] text-teal-dark block">Rata-rata (Mean)</span>
                       <strong className="text-teal-dark">{statsSummary.mean ?? '-'}</strong>
                     </div>
                     <div className="p-2.5 rounded-xl bg-sage-lime">
-                      <span className="text-[10px] text-forest-heading block">Median</span>
+                      <span className="text-[10px] text-forest-heading block">Nilai Tengah (Median)</span>
                       <strong className="text-forest-deep">{statsSummary.median ?? '-'}</strong>
                     </div>
                   </div>
                   <p className="text-[11px] text-ink-muted">
-                    <strong>Modus:</strong> {statsSummary.mode ?? '-'}
+                    <strong>Nilai Paling Sering Muncul:</strong> {statsSummary.mode ?? '-'}
                   </p>
                 </div>
 
-                {/* Form Entri Baris Manual (X.AD.3) */}
+                {/* Form Entri Baris Manual */}
                 <form onSubmit={handleAddManualRow} className="bg-white rounded-2xl border border-sage p-4 space-y-2.5">
                   <h4 className="font-display font-bold text-sm text-forest-deep">
-                    Tambah Baris Manual (X.AD.3)
+                    Tambah Data Secara Manual
                   </h4>
                   <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto custom-scrollbar pr-1">
                     {parsedCsv.headers.slice(0, 6).map((h) => (
@@ -911,14 +918,14 @@ export default function WorkspacePage() {
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-forest-deep">
-                Kartu Evaluasi Jenis Diagram (X.AD.10)
+                Catatan Grafik Sebelum Dipasang ke Presentasi
               </h3>
               <button type="button" onClick={() => setExportModalImg(null)} className="text-sm font-bold">
                 ✕
               </button>
             </div>
             <p className="text-xs text-ink-muted">
-              Sebelum mengekspor grafik ke Infografis, jelaskan ketepatan jenis diagram dan temuan kontradiksi datanya.
+              Lengkapi catatan singkat ini agar teman dan guru memahami pilihan grafik kelompokmu.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -948,31 +955,31 @@ export default function WorkspacePage() {
             </div>
             <div>
               <label className="block text-[11px] font-bold mb-1">
-                Kelebihan Diagram Ini untuk Data Tersebut (X.AD.10)
+                Mengapa jenis diagram ini cocok untuk datamu?
               </label>
               <input
                 required
                 value={prosNote}
                 onChange={(e) => setProsNote(e.target.value)}
-                placeholder="Contoh: Bar chart memudahkan perbandingan besaran antar pulau..."
+                placeholder="Contoh: Diagram batang memudahkan perbandingan besaran antar pulau..."
                 className="w-full bg-cream border border-lime-kemakom/40 rounded-xl px-3 py-2 text-xs"
               />
             </div>
             <div>
               <label className="block text-[11px] font-bold mb-1">
-                Kekurangan / Batasan Diagram Ini (X.AD.10)
+                Apa kekurangan atau hal yang belum terlihat dari diagram ini?
               </label>
               <input
                 required
                 value={consNote}
                 onChange={(e) => setConsNote(e.target.value)}
-                placeholder="Contoh: Tidak memperlihatkan variasi tren tahun ke tahun..."
+                placeholder="Contoh: Belum memperlihatkan perubahan angka dari tahun ke tahun..."
                 className="w-full bg-cream border border-lime-kemakom/40 rounded-xl px-3 py-2 text-xs"
               />
             </div>
             <div>
               <label className="block text-[11px] font-bold mb-1">
-                Penyelesaian Kontradiksi dengan Klaim Awal (Al-Ghadouni)
+                Apa kesimpulan grafik ini dibanding dugaan awal kelompokmu?
               </label>
               <textarea
                 required

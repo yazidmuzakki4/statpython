@@ -23,23 +23,41 @@ import { AppShell } from '@/components/AppShell';
 import { useStatPython } from '@/lib/store';
 import { GroupRole } from '@/types/statpython';
 
-const ROLE_LABELS: Record<GroupRole, { label: string; desc: string }> = {
+const ROLE_LABELS: Record<GroupRole, { short: string; label: string; desc: string }> = {
   leader: {
-    label: 'Pemimpin (Leader)',
-    desc: 'Mengkoordinasikan alur investigasi, memastikan seluruh peran aktif, & verifikasi akhir.',
+    short: 'Ketua',
+    label: 'Ketua Kelompok',
+    desc: 'Mengatur jalannya diskusi, memastikan semua anggota kebagian tugas, dan memeriksa hasil akhir.',
   },
   note_taker: {
-    label: 'Pencatat (Note-taker)',
-    desc: 'Mengelola input/impor CSV, validasi tipe data & aturan pembatasan, serta mencatat temuan.',
+    short: 'Pencatat Data',
+    label: 'Pencatat Data',
+    desc: 'Mengecek tabel data, memperbaiki data yang keliru atau kosong, dan mencatat temuan penting.',
   },
   summarizer: {
-    label: 'Peringkas (Summarizer)',
-    desc: 'Menyusun statistik deskriptif, kartu ringkasan, dan draf penyelesaian kontradiksi.',
+    short: 'Peringkas',
+    label: 'Peringkas',
+    desc: 'Merangkum angka-angka penting dari data dan menyusun inti kesimpulan kelompok.',
   },
   speaker: {
-    label: 'Pembicara (Speaker)',
-    desc: 'Menyusun alur presentasi infografis, kontrol privasi publikasi, dan memaparkan hasil.',
+    short: 'Pembicara',
+    label: 'Pembicara',
+    desc: 'Menyusun tampilan presentasi agar rapi, menjaga keamanan data pribadi, dan memaparkan hasil.',
   },
+};
+
+const PROPOSAL_STATUS_ID: Record<string, string> = {
+  pending: 'Menunggu',
+  approved: 'Disetujui',
+  merged: 'Digabung',
+  rejected: 'Perlu Revisi',
+};
+
+const PLAN_STATUS_ID: Record<string, string> = {
+  draft: 'Draf',
+  submitted: 'Diajukan ke Guru',
+  approved: 'Disetujui Guru',
+  revision: 'Perlu Diperbaiki',
 };
 
 function TugasGIContent() {
@@ -170,10 +188,10 @@ function TugasGIContent() {
       <header className="h-20 bg-white/80 backdrop-blur-md border-b border-lime-kemakom/25 px-6 lg:px-8 flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="font-display text-xl lg:text-2xl font-bold text-forest-deep">
-            Modul Group Investigation (Fase 1, 2, &amp; 6)
+            Tugas Kelompok &amp; Panduan
           </h1>
           <p className="text-xs text-ink-muted">
-            Kelompok Maks. 4 Murid • Rotasi Roles • Intra-group Peer Review
+            Ikuti langkah pengerjaan tugas dari Pak Aris bersama kelompokmu.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -181,13 +199,13 @@ function TugasGIContent() {
             onClick={() => setShowGlossary(true)}
             className="px-4 py-2 rounded-xl border border-lime-kemakom/50 bg-sage-mint text-forest-heading text-xs font-bold inline-flex items-center gap-2 hover:bg-sage"
           >
-            <BookOpen className="w-4 h-4" /> Kamus Pra-Pelatihan
+            <BookOpen className="w-4 h-4" /> Panduan Istilah Data
           </button>
           <Link
             href="/siswa/workspace"
             className="px-4 py-2 rounded-xl kemakom-cta-btn text-xs inline-flex items-center gap-2"
           >
-            Buka Lab Data &amp; Kode <ArrowRight className="w-3.5 h-3.5" />
+            Buka Ruang Kerja Kode <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </header>
@@ -198,7 +216,7 @@ function TugasGIContent() {
           <div className="kemakom-hero text-white rounded-3xl p-6 shadow-md">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <span className="px-3 py-1 rounded-full bg-white/15 text-ambercta-yellow text-[10px] font-bold uppercase tracking-wider">
-                Tema Aktif • {theme.dueDate}
+                Arahan Tugas dari Guru • Tenggat {theme.dueDate}
               </span>
               <span className="text-xs text-sage-mint font-medium">
                 Kelompok Saya: {myGroup ? `${myGroup.groupName} (${myGroup.members.length}/4)` : 'Belum memilih'}
@@ -209,7 +227,7 @@ function TugasGIContent() {
               <AlertTriangle className="w-5 h-5 text-ambercta-yellow flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-ambercta-yellow mb-1">
-                  Klaim Pemantik Kontradiksi (Al-Ghadouni)
+                  Tantangan dari Guru — Coba Buktikan!
                 </p>
                 <p className="text-xs sm:text-sm text-white/90 leading-relaxed">{theme.starterClaim}</p>
               </div>
@@ -220,9 +238,9 @@ function TugasGIContent() {
         {/* Tab Switcher */}
         <div className="flex flex-wrap gap-2 border-b border-lime-kemakom/25 pb-3">
           {[
-            { id: 'fase1', label: 'Fase 1: Usulan Topik & Pilih Grup (Maks. 4)', icon: Users },
-            { id: 'fase2', label: 'Fase 2: Rencana & Rotasi Roles', icon: ClipboardList },
-            { id: 'fase6', label: 'Fase 6: Intra-group Peer Review & Refleksi', icon: MessageSquareHeart },
+            { id: 'fase1', label: '1. Topik & Kelompok', icon: Users },
+            { id: 'fase2', label: '2. Rencana & Pembagian Tugas', icon: ClipboardList },
+            { id: 'fase6', label: '3. Penilaian Teman & Refleksi', icon: MessageSquareHeart },
           ].map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -310,7 +328,7 @@ function TugasGIContent() {
                               : 'bg-ambercta/15 text-ambercta'
                           }`}
                         >
-                          {p.status}
+                          {PROPOSAL_STATUS_ID[p.status] ?? p.status}
                         </span>
                       </div>
                       <p className="text-ink-muted">Pengusul: {author?.fullName ?? 'Siswa'}</p>
@@ -328,10 +346,10 @@ function TugasGIContent() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-display font-bold text-lg text-forest-heading">
-                    Pilih Topik &amp; Slot Kelompok (Maksimal 4 Murid)
+                    Pilih Topik &amp; Kelompok (Maksimal 4 Orang)
                   </h3>
                   <p className="text-xs text-ink-muted">
-                    Berdasarkan topik yang telah dikurasi guru, pilih kelompok yang belum penuh.
+                    Pilih topik yang menarik buatmu dari daftar yang sudah disetujui guru (maksimal 4 orang per kelompok).
                   </p>
                 </div>
               </div>
@@ -386,8 +404,8 @@ function TugasGIContent() {
                                 className="flex items-center justify-between text-xs bg-cream-soft px-2.5 py-1.5 rounded-lg"
                               >
                                 <span className="font-medium text-ink">{prof?.fullName}</span>
-                                <span className="text-[10px] font-bold text-olive uppercase">
-                                  {m.currentRole}
+                                <span className="text-[10px] font-bold text-olive">
+                                  {ROLE_LABELS[m.currentRole]?.short ?? m.currentRole}
                                 </span>
                               </div>
                             );
@@ -428,10 +446,10 @@ function TugasGIContent() {
             <div className="lg:col-span-7 kemakom-card rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display font-bold text-lg text-forest-deep">
-                  Kanvas Perencanaan Pra-Investigasi
+                  Rencana Kerja Kelompok
                 </h3>
                 <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase bg-sage-mint text-teal-dark">
-                  Status: {myPlan?.approvalStatus ?? 'draft'}
+                  Status: {PLAN_STATUS_ID[myPlan?.approvalStatus ?? 'draft'] ?? 'Draf'}
                 </span>
               </div>
 
@@ -443,7 +461,7 @@ function TugasGIContent() {
 
               <div>
                 <label className="block text-xs font-bold text-forest-heading mb-1">
-                  Pertanyaan Investigasi 1
+                  Pertanyaan Utama 1
                 </label>
                 <input
                   type="text"
@@ -454,7 +472,7 @@ function TugasGIContent() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-forest-heading mb-1">
-                  Pertanyaan Investigasi 2
+                  Pertanyaan Utama 2
                 </label>
                 <input
                   type="text"
@@ -465,7 +483,7 @@ function TugasGIContent() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-forest-heading mb-1">
-                  Hipotesis Awal Kelompok (Teori Personal — Al-Ghadouni)
+                  Dugaan Awal Kelompok
                 </label>
                 <textarea
                   rows={3}
@@ -508,19 +526,19 @@ function TugasGIContent() {
             <div className="lg:col-span-5 kemakom-card rounded-2xl p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display font-bold text-lg text-forest-deep flex items-center gap-2">
-                  <Crown className="w-4 h-4 text-ambercta" /> Jabatan &amp; Rotasi Roles
+                  <Crown className="w-4 h-4 text-ambercta" /> Pembagian Peran Kelompok
                 </h3>
                 {myGroup && (
                   <button
                     onClick={() => rotateGroupRoles(myGroup.id)}
                     className="px-3 py-1.5 rounded-xl kemakom-forest-btn text-[11px] inline-flex items-center gap-1.5"
                   >
-                    <RefreshCw className="w-3 h-3" /> Rotasi Peran
+                    <RefreshCw className="w-3 h-3" /> Tukar Peran
                   </button>
                 )}
               </div>
               <p className="text-xs text-ink-muted">
-                Sesuai Mogelvang &amp; Nyléhn (2023), peran kelompok dirotasi berkala agar setiap siswa mengalami tanggung jawab berbeda.
+                Setiap anggota memegang peran berbeda agar kerja kelompok adil. Kalian bisa bertukar peran pada pertemuan berikutnya agar semua mencoba setiap tugas.
               </p>
 
               <div className="space-y-2.5">
@@ -544,7 +562,7 @@ function TugasGIContent() {
               {/* Riwayat Rotasi */}
               <div className="pt-2 border-t border-sage">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-olive mb-2">
-                  Riwayat Rotasi Sesi
+                  Catatan Pergantian Peran
                 </p>
                 <div className="max-h-36 overflow-y-auto custom-scrollbar space-y-1 text-[11px]">
                   {state.roleRotations
@@ -554,9 +572,11 @@ function TugasGIContent() {
                       return (
                         <div key={r.id} className="flex justify-between text-ink-muted">
                           <span>
-                            Sesi {r.sessionNumber}: <strong>{prof?.fullName}</strong>
+                            Pertemuan {r.sessionNumber}: <strong>{prof?.fullName}</strong>
                           </span>
-                          <span className="font-mono text-forest-heading">{r.roleName}</span>
+                          <span className="font-semibold text-forest-heading">
+                            {ROLE_LABELS[r.roleName]?.short ?? r.roleName}
+                          </span>
                         </div>
                       );
                     })}
@@ -574,17 +594,17 @@ function TugasGIContent() {
               <div className="p-3 rounded-xl bg-sage-mint border border-teal-kemakom/30 text-xs text-teal-dark flex items-start gap-2">
                 <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
                 <span>
-                  <strong>Pedoman Etika Penilaian Sebaya (Gillies, 2023):</strong> Berikan skor objektif &amp; saran yang sopan serta membangun untuk kemajuan rekan satu kelompokmu.
+                  <strong>Tips Memberi Masukan:</strong> Berikan penilaian yang jujur, sopan, dan membantu teman sekelompokmu berkembang.
                 </span>
               </div>
 
               <h3 className="font-display font-bold text-lg text-forest-deep">
-                Intra-group Peer Review
+                Penilaian Teman Sekelompok
               </h3>
 
               <div>
                 <label className="block text-xs font-bold text-forest-heading mb-1">
-                  Pilih Rekan yang Dinilai
+                  Pilih Teman yang Dinilai
                 </label>
                 <select
                   value={revieweeId}
@@ -595,7 +615,7 @@ function TugasGIContent() {
                     const prof = state.profiles.find((u) => u.id === m.studentId);
                     return (
                       <option key={m.studentId} value={m.studentId}>
-                        {prof?.fullName} ({m.currentRole})
+                        {prof?.fullName} ({ROLE_LABELS[m.currentRole]?.short ?? m.currentRole})
                       </option>
                     );
                   })}
@@ -656,19 +676,19 @@ function TugasGIContent() {
               {prNotice && <p className="text-xs font-bold text-teal-dark">{prNotice}</p>}
 
               <button type="submit" className="w-full py-2.5 rounded-xl kemakom-cta-btn text-xs">
-                Kirim Penilaian Sebaya
+                Kirim Penilaian Teman
               </button>
             </form>
 
-            {/* Refleksi Diri & Rekap Peer Review Masuk */}
+            {/* Refleksi Diri & Masukan Teman */}
             <div className="lg:col-span-6 space-y-5">
               <form onSubmit={handleReflectionSubmit} className="kemakom-card rounded-2xl p-6 space-y-4">
                 <h3 className="font-display font-bold text-lg text-forest-deep flex items-center gap-2">
-                  <UserCheck className="w-5 h-5 text-teal-dark" /> Jurnal Refleksi Diri (Self-Regulation)
+                  <UserCheck className="w-5 h-5 text-teal-dark" /> Refleksi Belajar Pribadi
                 </h3>
                 <div>
                   <label className="block text-xs font-bold text-forest-heading mb-1">
-                    Bias atau Kesalahan Awal Apa yang Kamu Temukan Selama Investigasi?
+                    Hal mengejutkan atau kekeliruan awal apa yang kamu temukan saat mengecek data?
                   </label>
                   <textarea
                     required
@@ -680,7 +700,7 @@ function TugasGIContent() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-forest-heading mb-1">
-                    Apa yang Perlu Diperbaiki pada Investigasi Berikutnya?
+                    Apa yang ingin kamu perbaiki pada tugas kelompok berikutnya?
                   </label>
                   <textarea
                     required
@@ -692,13 +712,13 @@ function TugasGIContent() {
                 </div>
                 {reflNotice && <p className="text-xs font-bold text-teal-dark">{reflNotice}</p>}
                 <button type="submit" className="px-5 py-2.5 rounded-xl kemakom-forest-btn text-xs">
-                  Simpan Refleksi Diri
+                  Simpan Refleksi
                 </button>
               </form>
 
               <div className="kemakom-card rounded-2xl p-5 space-y-3">
                 <h4 className="font-display font-bold text-sm text-forest-deep">
-                  Masukan Sebaya yang Masuk untuk Kelompok ({state.peerReviews.filter((r) => r.groupId === myGroup?.id).length})
+                  Masukan Antaranggota Kelompok ({state.peerReviews.filter((r) => r.groupId === myGroup?.id).length})
                 </h4>
                 {state.peerReviews
                   .filter((r) => r.groupId === myGroup?.id)
@@ -723,13 +743,13 @@ function TugasGIContent() {
         )}
       </div>
 
-      {/* Modal Kamus Pra-Pelatihan (Prinsip Pra-pelatihan Mayer) */}
+      {/* Modal Panduan Istilah Data */}
       {showGlossary && (
         <div className="fixed inset-0 z-50 bg-forest-deep/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-lime-kemakom/40 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-forest-deep">
-                Kamus Ringkas Konsep &amp; Tipe Data (Pra-Pelatihan)
+                Panduan Singkat Istilah Data
               </h3>
               <button
                 onClick={() => setShowGlossary(false)}
@@ -740,27 +760,27 @@ function TugasGIContent() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-cream">
-                <strong className="text-forest-deep">Integer &amp; Float (X.AD.1)</strong>
+                <strong className="text-forest-deep">Angka Bulat &amp; Desimal</strong>
                 <p className="text-ink-muted mt-1">
-                  Bilangan bulat (Tahun) dan desimal (Luas Ha). Teks seperti &ldquo;seratus&rdquo; gagal dihitung statistik!
+                  Angka bulat (misal Tahun) dan desimal (misal Luas Ha). Teks seperti &ldquo;seratus&rdquo; tidak bisa dihitung otomatis!
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-cream">
-                <strong className="text-forest-deep">PII / Data Sensitif (X.AD.2)</strong>
+                <strong className="text-forest-deep">Data Pribadi / Rahasia</strong>
                 <p className="text-ink-muted mt-1">
-                  Identitas pribadi (Nama Pelapor, No. HP, Email) yang harus disamarkan sebelum publikasi.
+                  Identitas pribadi (Nama Pelapor, No. HP, Email) yang wajib disamarkan sebelum laporan dibagikan ke kelas.
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-cream">
-                <strong className="text-forest-deep">Validasi Input (X.AD.5)</strong>
+                <strong className="text-forest-deep">Aturan Batasan Data</strong>
                 <p className="text-ink-muted mt-1">
-                  Aturan pembatasan nilai (mis. wajib isi, minimal 0, rentang tahun) untuk menolak anomali.
+                  Aturan untuk mencegah salah ketik, misalnya wajib diisi, tidak boleh negatif, atau batas rentang tahun.
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-cream">
-                <strong className="text-forest-deep">Mean vs Median (X.AD.4)</strong>
+                <strong className="text-forest-deep">Rata-rata vs Nilai Tengah</strong>
                 <p className="text-ink-muted mt-1">
-                  Rata-rata mudah tertarik oleh outlier/nilai negatif; median lebih tahan terhadap nilai ekstrem.
+                  Rata-rata (Mean) mudah bergeser jika ada angka aneh; Nilai Tengah (Median) lebih aman dipakai saat ada nilai ekstrem.
                 </p>
               </div>
             </div>
@@ -773,7 +793,7 @@ function TugasGIContent() {
 
 export default function TugasGIPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-ink-muted">Memuat modul Group Investigation...</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-ink-muted">Memuat halaman tugas...</div>}>
       <TugasGIContent />
     </Suspense>
   );

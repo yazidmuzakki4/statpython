@@ -63,7 +63,7 @@ export default function StudentDashboardPage() {
             Selamat datang kembali, {student?.fullName.split(' ')[0] ?? 'Aisyah'}!
           </h1>
           <p className="text-xs lg:text-sm text-ink-muted">
-            Siap berinvestigasi data &amp; berpikir kritis hari ini?
+            Lanjutkan tugas kelompokmu sesuai arahan guru hari ini.
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export default function StudentDashboardPage() {
                   Kelompok Aktif ({myGroup ? `${myGroup.members.length}/${myGroup.maxMembers}` : 'Belum Ada'})
                 </p>
                 <p className="font-display text-lg font-bold text-forest-deep truncate">
-                  {myGroup ? myGroup.groupName : 'Pilih di Fase 1'}
+                  {myGroup ? myGroup.groupName : 'Belum memilih kelompok'}
                 </p>
               </div>
             </div>
@@ -152,7 +152,7 @@ export default function StudentDashboardPage() {
               href="/siswa/tugas"
               className="text-xs font-bold text-ambercta hover:text-ambercta-hover inline-flex items-center gap-1"
             >
-              Kelola Topik, Rencana &amp; Roles <ArrowRight className="w-3.5 h-3.5" />
+              Lihat Arahan Tugas &amp; Kelompok <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>

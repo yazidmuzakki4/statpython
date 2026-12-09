@@ -38,7 +38,7 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
 
   const studentNav: NavItem[] = [
     { href: '/siswa', label: 'Dasbor', icon: Home },
-    { href: '/siswa/tugas', label: 'Tugas & Grup GI', icon: ClipboardCheck },
+    { href: '/siswa/tugas', label: 'Tugas & Kelompok', icon: ClipboardCheck },
     { href: '/siswa/workspace', label: 'Ruang Kerja Kode', icon: Code2 },
     { href: '/siswa/infografis', label: 'Presentasi', icon: Palette },
     { href: '/siswa/nilai', label: 'Skor & Laporan', icon: PieChart },
@@ -92,7 +92,7 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
                   StatPython
                 </span>
                 <span className="text-[10px] text-lime-gold/80 font-medium tracking-wider uppercase">
-                  Virtual Lab GI
+                  {mode === 'teacher' ? 'Portal Guru • GI' : 'Lab Data Kelas'}
                 </span>
               </div>
             )}
@@ -110,7 +110,7 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-current" />
-              {mode === 'teacher' ? 'Mode Guru' : 'Mode Siswa • Fase E'}
+              {mode === 'teacher' ? 'Mode Guru' : 'Akun Siswa • Kelas 10A'}
             </span>
           </div>
         )}
@@ -228,7 +228,9 @@ export function AppShell({ mode, collapsed = false, children }: AppShellProps) {
                     {activeProfile?.fullName ?? 'Pengguna'}
                   </p>
                   <p className="text-[10px] text-white/60 truncate">
-                    {activeProfile?.email} • {activeProfile?.anonymousCode}
+                    {mode === 'teacher'
+                      ? `${activeProfile?.email} • ${activeProfile?.anonymousCode}`
+                      : activeProfile?.email}
                   </p>
                 </div>
               </div>

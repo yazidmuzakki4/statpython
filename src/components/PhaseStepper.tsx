@@ -10,12 +10,12 @@ interface PhaseStepperProps {
 }
 
 const PHASES = [
-  { num: 1, title: 'Topik & Grup', href: '/siswa/tugas?tab=fase1' },
-  { num: 2, title: 'Rencana & Roles', href: '/siswa/tugas?tab=fase2' },
-  { num: 3, title: 'Lab Data & Kode', href: '/siswa/workspace' },
-  { num: 4, title: 'Analisis & Grafik', href: '/siswa/workspace' },
-  { num: 5, title: 'Infografis & Privasi', href: '/siswa/infografis' },
-  { num: 6, title: 'Peer Review & Nilai', href: '/siswa/tugas?tab=fase6' },
+  { num: 1, title: 'Topik & Kelompok', href: '/siswa/tugas?tab=fase1' },
+  { num: 2, title: 'Rencana & Peran', href: '/siswa/tugas?tab=fase2' },
+  { num: 3, title: 'Olah Data & Kode', href: '/siswa/workspace' },
+  { num: 4, title: 'Grafik & Temuan', href: '/siswa/workspace' },
+  { num: 5, title: 'Susun Presentasi', href: '/siswa/infografis' },
+  { num: 6, title: 'Evaluasi & Refleksi', href: '/siswa/tugas?tab=fase6' },
 ];
 
 export function PhaseStepper({
@@ -27,10 +27,10 @@ export function PhaseStepper({
     <div className="kemakom-card rounded-2xl p-4">
       <div className="flex items-center justify-between mb-3">
         <span className="text-[11px] font-bold uppercase tracking-wider text-forest-heading">
-          Alur Group Investigation (6 Fase Slavin)
+          Langkah Pengerjaan Tugas
         </span>
         <span className="text-[11px] font-semibold text-olive">
-          Fase Aktif: <strong className="text-forest-deep">Fase {currentPhase}</strong>
+          Tahap Saat Ini: <strong className="text-forest-deep">Langkah {currentPhase}</strong>
         </span>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
