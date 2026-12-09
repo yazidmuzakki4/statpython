@@ -83,8 +83,8 @@ CREATE TABLE IF NOT EXISTS group_members (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
     student_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-    current_role TEXT NOT NULL DEFAULT 'note_taker'
-        CHECK (current_role IN ('leader', 'note_taker', 'summarizer', 'speaker')),
+    member_role TEXT NOT NULL DEFAULT 'note_taker'
+        CHECK (member_role IN ('leader', 'note_taker', 'summarizer', 'speaker')),
     joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (group_id, student_id)
 );
@@ -276,7 +276,7 @@ BEGIN
 
     v_assigned_role := v_roles[LEAST(v_current_count + 1, 4)];
 
-    INSERT INTO group_members (group_id, student_id, current_role)
+    INSERT INTO group_members (group_id, student_id, member_role)
     VALUES (p_group_id, p_student_id, v_assigned_role);
 
     INSERT INTO role_rotations (group_id, student_id, role_name, session_number)

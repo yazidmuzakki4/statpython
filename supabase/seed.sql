@@ -55,7 +55,7 @@ INSERT INTO groups (id, theme_id, approved_proposal_id, group_name, final_topic_
 ('66666666-6666-6666-6666-666666666601', '44444444-4444-4444-4444-444444444401', '55555555-5555-5555-5555-555555555502', 'Kelompok 1', 'Tren Kebakaran Hutan di Kalimantan & Sumatera', 4, 'open')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO group_members (group_id, student_id, current_role) VALUES
+INSERT INTO group_members (group_id, student_id, member_role) VALUES
 ('66666666-6666-6666-6666-666666666603', '22222222-2222-2222-2222-222222222201', 'leader'),
 ('66666666-6666-6666-6666-666666666603', '22222222-2222-2222-2222-222222222202', 'note_taker'),
 ('66666666-6666-6666-6666-666666666603', '22222222-2222-2222-2222-222222222203', 'summarizer'),

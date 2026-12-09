@@ -131,7 +131,7 @@ export function StatPythonProvider({ children }: { children: React.ReactNode }) 
               members: Array.isArray(g.group_members)
                 ? g.group_members.map((m: Record<string, unknown>) => ({
                     studentId: String(m.student_id),
-                    currentRole: (m.current_role as GroupRole) ?? 'note_taker',
+                    currentRole: (m.member_role as GroupRole) ?? 'note_taker',
                     joinedAt: String(m.joined_at ?? new Date().toISOString()),
                   }))
                 : [],
